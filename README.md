@@ -19,7 +19,7 @@ A VS Code–themed developer blog built with Vite, React, TypeScript, and Tailwi
 | Styling   | Tailwind CSS v4 with VS Code theme variables |
 | Markdown  | markdown-it + @shikijs/markdown-it           |
 | Search    | Lunr.js (pre-built index)                    |
-| Routing   | React Router (HashRouter)                    |
+| Routing   | React Router (BrowserRouter)                 |
 | Hosting   | GitHub Pages via GitHub Actions              |
 
 ## Getting Started
@@ -60,13 +60,24 @@ Post content here…
 
 2. Run `npm run build:content` (or `npm run build` which runs it automatically).
 
+Files in `content/posts/` are published content; keep drafts elsewhere.
+
+## Search discovery
+
+The production build generates HTML pages with article content and metadata for
+each published post, plus a `/sitemap.xml` covering posts and the main pages.
+The sitemap aids discovery but does not guarantee indexing. Set `SITE_URL` to
+the public site origin when building; it also controls canonical links and RSS.
+Migrated posts have self-canonical pages in the sitemap, but are intentionally
+excluded from the RSS feed to avoid republishing historical material.
+
 ## RSS Feed
 
 This blog publishes an **RSS 2.0** feed at:
 
 - `/rss.xml`
 
-The feed is generated during the content build step (`scripts/build-content.ts`) and includes the **20 most recent posts**, using the post frontmatter `description` as the item summary.
+The feed is generated during the content build step (`scripts/build-content.ts`) and includes up to the **20 most recent original posts** (excluding migrated posts), using the post frontmatter `description` as the item summary.
 
 ### Canonical URLs
 

@@ -1,33 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getSiteUrl } from "./site-url";
 
 const PUBLIC_DIR = path.resolve("public");
 const RSS_PATH = path.join(PUBLIC_DIR, "rss.xml");
 
-const DEFAULT_SITE_URL = "https://rpothin.github.io";
 const RSS_ITEM_LIMIT = 20;
-
-function normalizeSiteUrl(input: string): string {
-  return input.trim().replace(/\/+$/, "");
-}
-
-function readDotEnvValue(key: string): string | null {
-  const envPath = path.resolve(".env");
-  if (!fs.existsSync(envPath)) return null;
-  const raw = fs.readFileSync(envPath, "utf-8");
-  for (const line of raw.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const match = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
-    if (!match) continue;
-    const k = match[1];
-    if (k !== key) continue;
-    let v = match[2] ?? "";
-    v = v.replace(/^\s*['"]/, "").replace(/['"]\s*$/, "");
-    return v.trim();
-  }
-  return null;
-}
 
 function fail(message: string): never {
   console.error(`❌ RSS validation failed: ${message}`);
@@ -35,11 +13,7 @@ function fail(message: string): never {
 }
 
 function main() {
-  const envSiteUrl =
-    (process.env.SITE_URL && process.env.SITE_URL.trim().length > 0
-      ? process.env.SITE_URL
-      : null) ?? readDotEnvValue("SITE_URL");
-  const siteUrl = normalizeSiteUrl(envSiteUrl || DEFAULT_SITE_URL);
+  const siteUrl = getSiteUrl();
 
   if (!fs.existsSync(RSS_PATH)) {
     fail(`Missing ${path.relative(process.cwd(), RSS_PATH)}`);
@@ -57,6 +31,20 @@ function main() {
   const itemCount = (xml.match(/<item>/g) || []).length;
   if (itemCount > RSS_ITEM_LIMIT) {
     fail(`Too many items (${itemCount}); expected <= ${RSS_ITEM_LIMIT}`);
+  }
+
+  const posts: { slug: string; originalUrl?: string }[] = JSON.parse(
+    fs.readFileSync(path.join(PUBLIC_DIR, "posts-meta.json"), "utf-8"),
+  );
+  const expected = posts.filter((post) => !post.originalUrl).slice(0, RSS_ITEM_LIMIT);
+  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
+  if (items.length !== expected.length) fail("RSS does not contain the expected original posts");
+  const escapeXml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  for (const [index, item] of items.entries()) {
+    const url = escapeXml(`${siteUrl}/posts/${encodeURIComponent(expected[index].slug)}`);
+    if (!item[1].includes(`<link>${url}/</link>`)) fail(`Incorrect canonical item link: ${expected[index].slug}`);
+    if (!item[1].includes(`<guid isPermaLink="true">${url}</guid>`)) fail(`Changed RSS GUID: ${expected[index].slug}`);
   }
 
   // Canonical URLs should be absolute and based on SITE_URL

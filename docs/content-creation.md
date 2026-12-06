@@ -7,7 +7,7 @@ Two paths lead to the same pipeline. The Copilot App path is the recommended sta
 - **Copilot App path** _(recommended)_ — a [Ghostwriter extension bridge](../.github/extensions/ghostwriter/extension.mjs) registers writing agents as chat tools (`ghostwriter`, `ghostwriter_list`) inside the Copilot app. No sidebar, no extra window — the full workflow runs in the chat.
 - **VS Code path** _(fallback)_ — the [Ghostwriter for VS Code](https://marketplace.visualstudio.com/items?itemName=eliostruyf.vscode-ghostwriter) extension provides a dedicated sidebar with interview, writing, and draft-iteration modes. Choose this when you need persistent transcript files or a draft revision history.
 
-Both paths converge once a draft lands in `content/posts/`: the `@content-ghostwriter` agent validates and formats it for publication.
+Both paths use `.ghostwriter/drafts/` for working drafts and `@content-ghostwriter` for polish. Promote a draft to `content/posts/` only when you explicitly decide it is ready for publication; that directory is the published source.
 
 ## Table of contents
 
@@ -89,15 +89,15 @@ The **Copilot App path is the recommended default** — it requires no extra ins
 flowchart LR
     subgraph cop ["Copilot App path (recommended)"]
         direction TB
-        C1["Interview (chat)"] --> C2["Write & iterate (chat)"] --> C3["Save to\ncontent/posts/"]
+        C1["Interview (chat)"] --> C2["Write & iterate (chat)"] --> C3["Save to\n.ghostwriter/drafts/"]
     end
     subgraph vsc ["VS Code path (fallback)"]
         direction TB
-        V1["Interview (sidebar)"] --> V2["Write & iterate (sidebar)"] --> V3["Export to\ncontent/posts/"]
+        V1["Interview (sidebar)"] --> V2["Write & iterate (sidebar)"] --> V3["Export to\n.ghostwriter/drafts/"]
     end
     C3 --> PO
     V3 --> PO
-    PO["@content-ghostwriter\nPolish + validate"] --> PB(["Commit & push"])
+    PO["@content-ghostwriter\nPolish + validate"] --> PB(["Promote, build, commit & push"])
 ```
 
 | Situation | Path |
@@ -108,13 +108,13 @@ flowchart LR
 | You need persistent transcript files or draft revision history | **VS Code** (fallback) — auto-saves to `.ghostwriter/` |
 
 > [!NOTE]
-> The Copilot App path does **not** provide automatic transcript files, draft revision history, or a built-in resume flow. The conversation window is your working artifact — save it manually if you want to preserve it. When transcript persistence is critical, fall back to the VS Code path.
+> The Copilot App bridge does **not** automatically create repository-local transcripts, draft revision history, or a built-in resume flow. Use the explicit export step below when you need a local transcript; use the VS Code path when automatic transcript saving or revision history is important.
 
 ---
 
 ## Copilot App workflow
 
-The Copilot App path uses the [Ghostwriter extension bridge](../.github/extensions/ghostwriter/extension.mjs) — a lightweight ES module that registers the ghostwriter-agents-ai agents as chat tools. Unlike the VS Code path, there are no transcript files or draft revisions; the conversation itself is the working artifact.
+The Copilot App path uses the [Ghostwriter extension bridge](../.github/extensions/ghostwriter/extension.mjs) — a lightweight ES module that registers the ghostwriter-agents-ai agents as chat tools. It does not automatically export the conversation or maintain draft revisions.
 
 > [!IMPORTANT]
 > **Session-scoped behaviour:** activating an agent reprograms the LLM for the current session only. Closing the session resets to the default persona. Newly installed agents appear only in new sessions (the extension scans `~/.copilot/agents/` at startup). For a clean agent switch mid-session, opening a fresh session is the safest option.
@@ -130,9 +130,9 @@ flowchart TD
     BR["ghostwriter brainstorm\nExplore topic angles"] --> INT
     INT["ghostwriter interview\nConduct interview in chat"] --> WR
     WR["ghostwriter writer\nDraft in chat"] --> SAVE
-    SAVE["Save draft to\ncontent/posts/"] --> POL
+    SAVE["Save draft to\n.ghostwriter/drafts/"] --> POL
     POL["@content-ghostwriter\nPolish + validate"] --> COMMIT
-    COMMIT(["Commit & push"])
+    COMMIT(["Promote, build, commit & push"])
 
     style START fill:#dbeafe,stroke:#3b82f6
     style COMMIT fill:#dcfce7,stroke:#16a34a
@@ -241,7 +241,20 @@ You: Yes — it once suggested a solution component dependency that doesn't
 ```
 
 > [!NOTE]
-> The conversation window is your transcript. If you want to preserve it, copy the exchange into a `.ghostwriter/transcripts/` file before closing the session.
+> To keep a repository-local transcript, use the explicit export step below. Do not substitute an AI-generated summary for the complete exchange.
+
+#### Save a local transcript
+
+1. Create `.ghostwriter/drafts/` if needed. Copy the complete desired conversation verbatim from the app and paste it into a new UTF-8 text file there, for example `.ghostwriter/drafts/transcript-input.txt`. Verify that it contains all exchanges you intend to retain; the bridge cannot check completeness.
+2. From the repository root, run:
+
+   ```text
+   node scripts/save-ghostwriter-transcript.mjs my-interview .ghostwriter/drafts/transcript-input.txt
+   ```
+
+3. Check the success message and the saved `.ghostwriter/transcripts/my-interview.md`. The command copies the file unchanged, rejects unsafe slugs and empty input, and fails rather than overwriting an existing transcript. Choose a new slug for a later snapshot. It reports read and write errors; a failed write may leave an incomplete destination, so inspect it before retrying.
+
+This is a manual export, not automatic persistence or a claim about whether the app retains its conversation. It captures only the text you provide, not attachments. Keep any attachments you need under `.ghostwriter/attachments/`.
 
 ### Phase D — Write and iterate in chat
 
@@ -285,13 +298,13 @@ Copilot: [rewrites section 2 with prose instead of bullets]
 
 ### Phase E — Save, polish, and publish
 
-Copy the final draft from the chat into `content/posts/` and hand off to `@content-ghostwriter`. This is the same finishing pipeline as the [VS Code fallback phases 6 and 7](#vs-code-workflow-fallback) — follow those steps from this point onward.
+Copy the draft from the chat into `.ghostwriter/drafts/` and hand off to `@content-ghostwriter`. This is the same finishing pipeline as the [VS Code fallback phases 6 and 7](#vs-code-workflow-fallback).
 
-1. Create `content/posts/github-copilot-power-platform-alm-honest-review.md` and paste the draft.
+1. Create `.ghostwriter/drafts/github-copilot-power-platform-alm-honest-review.md` and paste the draft.
 2. In Copilot Chat, run:
 
 ```text
-@content-ghostwriter Polish content/posts/github-copilot-power-platform-alm-honest-review.md
+@content-ghostwriter Polish .ghostwriter/drafts/github-copilot-power-platform-alm-honest-review.md
 ```
 
 3. Follow the review and publish steps described in [Phase 6](#phase-6--polish-with-the-content-ghostwriter-agent) and [Phase 7](#phase-7--final-review-and-publish).
@@ -309,7 +322,7 @@ flowchart TD
     I["Phase 2: Interview\ntranscript auto-saved"] --> W
     W["Phase 3: Write first draft\nfrom transcript + voice"] --> R
     R["Phase 4: Iterate draft\nin sidebar"] --> E
-    E["Phase 5: Export to\ncontent/posts/"] --> P
+    E["Phase 5: Export to\n.ghostwriter/drafts/"] --> P
     P["Phase 6: @content-ghostwriter\nPolish + validate"] --> F
     F["Phase 7: Review comments\nand commit & push"]
 ```
@@ -326,7 +339,8 @@ The voice profile teaches the AI what your writing sounds like so drafts match y
 6. The profile is saved to `.ghostwriter/voices/voice-YYYY-MM-DD.md`.
 7. Review the generated profile and tweak anything that feels off.
 
-> Regenerate your voice profile periodically (every few months or after a noticeable style shift) so it stays current.
+> [!NOTE]
+> Defer refreshing the existing voice profile until several new post-pivot writing samples are available.
 
 ### Phase 2 — Interview
 
@@ -384,13 +398,13 @@ Instead of saving immediately, click **Iterate Draft** to enter Draft Iteration 
 ### Phase 5 — Save to workspace
 
 1. Click **Export** (from Draft Iteration Mode) or **Save Article** (from Writer Mode).
-2. Save the file to `content/posts/` with a kebab-case filename (e.g. `my-new-post.md`).
+2. Save the file to `.ghostwriter/drafts/` with a kebab-case filename (e.g. `my-new-post.md`).
 
 If you configured workspace settings for default save location and filename template, the extension can do this automatically:
 
 ```json
 {
-  "vscode-ghostwriter.defaultSaveLocation": "content/posts",
+  "vscode-ghostwriter.defaultSaveLocation": ".ghostwriter/drafts",
   "vscode-ghostwriter.filenameTemplate": "{{slug}}.md"
 }
 ```
@@ -400,7 +414,7 @@ If you configured workspace settings for default save location and filename temp
 This is where the custom `@content-ghostwriter` agent takes over. In Copilot Chat:
 
 ```text
-@content-ghostwriter Polish content/posts/my-new-post.md
+@content-ghostwriter Polish .ghostwriter/drafts/my-new-post.md
 ```
 
 The agent will:
@@ -412,7 +426,7 @@ The agent will:
 5. **Validate links** — check every external URL, update redirects, flag dead links.
 6. **Check internal links** — verify referenced slugs exist.
 7. **Review voice consistency** — if a voice profile exists, flag tone deviations (never silently rewrites).
-8. **Build dry-run** — run `npm run build:content` and fix any errors.
+8. **Build dry-run** — after explicit promotion, run `npm run build:content` and fix any errors. The build does not read working drafts.
 
 See [`.github/agents/content-ghostwriter.agent.md`](../.github/agents/content-ghostwriter.agent.md) for the full agent specification.
 
@@ -421,7 +435,9 @@ See [`.github/agents/content-ghostwriter.agent.md`](../.github/agents/content-gh
 1. Review any `<!-- TODO: review — ... -->` or `<!-- VOICE: ... -->` comments the agent left behind.
 2. Address or remove each comment.
 3. Read through the post one last time.
-4. Commit and push:
+4. Explicitly promote the approved draft by copying it to `content/posts/my-new-post.md`. Check that the destination does not already exist before copying. This places it in the site's published source; do not promote unfinished material.
+5. Run `npm run build:content` and address any errors in the promoted post.
+6. Commit and push:
 
 ```bash
 git add content/posts/my-new-post.md
@@ -492,7 +508,7 @@ Both the content-ghostwriter and migration-ghostwriter agents reference this ski
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **File**    | `.github/agents/content-ghostwriter.agent.md`                                                                                                          |
 | **Invoke**  | `@content-ghostwriter` in Copilot Chat                                                                                                                 |
-| **Scope**   | `content/posts/` only                                                                                                                                  |
+| **Scope**   | `.ghostwriter/drafts/` and explicitly promoted posts in `content/posts/`                                                                               |
 | **Purpose** | Post-processing: applies content standards from the `content-standards` skill, plus agent-specific rules (internal links, voice review, build dry-run) |
 
 ---
@@ -533,7 +549,7 @@ The extension creates a `.ghostwriter/` folder in the workspace root:
 ├── voices/          # Voice/style profiles (.md)
 ├── interviewer/     # Custom interviewer agent prompts (.md)
 ├── writer/          # Custom writer agent prompts (.md)
-├── drafts/          # Draft iterations (.json) with revision history
+├── drafts/          # Working Markdown drafts and VS Code draft iterations
 └── attachments/     # Images captured during interviews and writing
 ```
 
@@ -541,36 +557,23 @@ The extension creates a `.ghostwriter/` folder in the workspace root:
 
 ## Version control considerations
 
-Commit some `.ghostwriter/` contents to the repo for transparency and reproducibility; ignore the rest as working artifacts.
+The root `.gitignore` excludes `.ghostwriter/transcripts/`, `.ghostwriter/drafts/`, and `.ghostwriter/attachments/`. Reusable `voices/`, `interviewer/`, and `writer/` assets are not ignored; review them before committing.
 
-**Recommended `.gitignore` additions:**
-
-```gitignore
-# Ghostwriter — working artifacts (do not commit)
-.ghostwriter/transcripts/
-.ghostwriter/drafts/
-.ghostwriter/attachments/
-
-# Ghostwriter — reusable assets (commit these)
-# .ghostwriter/voices/
-# .ghostwriter/interviewer/
-# .ghostwriter/writer/
-```
-
-This means `voices/`, `interviewer/`, and `writer/` folders **are** tracked in git, so your voice profile and custom agent prompts are version-controlled alongside the blog.
+> [!WARNING]
+> This is a public repository. Transcripts, drafts, attachments, and even reusable profiles can contain private information or credentials. Git ignore does not encrypt files, protect local access or backups, remove already tracked files, or prevent force-adding them. Check `git status` and the staged diff before committing, and review all material before moving it into tracked paths.
 
 ---
 
 ## Tips
 
 - **Frontmatter template in Ghostwriter:** Set up the 4-field template once in Writer mode → Writing Options → Add Frontmatter Template. Keep provenance fields out of the template unless you are adapting a migrated post.
-- **Save location settings:** Configure `vscode-ghostwriter.defaultSaveLocation` and `vscode-ghostwriter.filenameTemplate` in workspace settings so articles land in `content/posts/` automatically.
-- **Voice profile refresh:** Regenerate your voice profile every few months, or after writing several new posts, so the AI stays calibrated to your current style.
+- **Save location settings:** Configure `vscode-ghostwriter.defaultSaveLocation` and `vscode-ghostwriter.filenameTemplate` in workspace settings so working articles land in `.ghostwriter/drafts/`.
+- **Voice profile refresh:** Wait until several new post-pivot writing samples are available before refreshing the existing profile.
 - **Interviewer agents:** Create custom interviewer prompts in `.ghostwriter/interviewer/` for different content types (tutorials, opinion pieces, deep dives).
 - **Writer agents:** Similarly, create writer prompts in `.ghostwriter/writer/` tuned to specific formats.
 - **Images:** See [`images.md`](./images.md) for how to add images to posts. The Ghostwriter extension can attach images during interviews/writing, but you may need to move them to the correct `public/content/posts/<slug>/` folder before publishing.
 - **Quick manual posts:** The hybrid workflow is recommended, but you can always write a post by hand in Markdown and run `@content-ghostwriter` to validate it — the agent handles any source, not just Ghostwriter output.
-- **Copilot App — save the transcript:** The Copilot App path does not auto-save transcripts. If the interview is long or you want to resume later, paste the conversation into `.ghostwriter/transcripts/` before closing the session.
+- **Copilot App — save the transcript:** Use the [explicit export step](#save-a-local-transcript) whenever you need a local copy of the complete conversation.
 - **Copilot App — switching agents:** You can activate multiple agents in sequence within the same session (brainstorm → interview → writer). Each activation injects the new agent's instructions on top of the existing context, so activation order matters. When in doubt, open a fresh session for a clean slate.
 - **Copilot App — agent not found:** If `ghostwriter` returns "no agents installed", run `npx @estruyf/ghostwriter --copilot` to install them, then open a new session — the extension scans the agents directory at startup, not dynamically.
 - **Copilot App — voice consistency:** Activate the `voice` agent before writing if you want the LLM to analyse your existing posts and match your tone. Point it at a reference post in the conversation, then switch to the `writer` agent to produce the draft.

@@ -1,108 +1,49 @@
-# Embedding audio deep dives in blog posts
+# Audio deep dives
 
-This site supports **discrete audio players** embedded above a post's body. The player is powered by the `AudioPlayer` React component and is rendered automatically when the `audioUrl` frontmatter field is set.
+The site displays an `AudioPlayer` above a post when its frontmatter contains `audioUrl`. New audio should be hosted as a **GitHub Release asset** in this public repository, rather than committed to Git. The player accepts an HTTPS URL; the content build carries it into the post metadata.
 
-Audio files are stored in the `content/` directory (tracked by git) and copied to `public/content/` by the build script at build time, so no external hosting service is required.
+## Publishing new audio
 
-## How it works
+1. Prepare an MP3 with a unique, descriptive filename and provide a transcript where appropriate. Do not put the audio in `content/` or `public/`.
+2. Use the repository's public `audio` release. If it does not exist, create it once, targeting `main`:
 
-1. You add an `audioUrl` field to a post's frontmatter pointing to an audio file under `public/content/` (its build-time output path).
-2. The build script (`scripts/build-content.ts`) reads the field and includes it in `public/posts-meta.json`.
-3. The build script also copies all non-Markdown files from `content/` to `public/content/`, so the audio file is available at the referenced URL.
-4. When the post is opened, `PostPage.tsx` reads `audioUrl` from metadata and renders an `<AudioPlayer>` component above the Markdown content.
+   ```bash
+   gh release create audio --repo rpothin/rpothin.github.io --target main --latest=false --title "Blog audio" --notes "Audio files for blog posts."
+   ```
 
-The player is intentionally compact: a play/pause button, a labelled seek bar, and a current/total time display — all styled with VS Code theme variables so it blends with the rest of the site.
+   Confirm an existing release is published, not a draft, before using it. Creating a release also creates its tag if needed. If an `audio` tag already exists, check what it points to before creating the release.
+3. Upload the file from outside the repository. Do not overwrite or delete an asset already referenced by a published post; use a new filename instead.
 
-## Storing audio files
+   ```bash
+   gh release upload audio /path/to/my-deep-dive.mp3 --repo rpothin/rpothin.github.io
+   gh api repos/rpothin/rpothin.github.io/releases/tags/audio --jq '.assets[] | {name, browser_download_url}'
+   ```
 
-Put audio files alongside other per-post static assets under `content/posts/<slug>/`:
+4. Copy the uploaded asset's **`browser_download_url`** into the post, not the release page or API URL:
 
-> [!IMPORTANT]
-> Store files under `content/`, **not** `public/content/`. The `public/content/` directory is generated at build time and is listed in `.gitignore` — files placed there directly will not be committed to the repository.
+   ```yaml
+   audioUrl: https://github.com/rpothin/rpothin.github.io/releases/download/audio/my-deep-dive.mp3
+   ```
 
-```
-content/
-  posts/
-    getting-started-with-github-actions/
-      audio-deep-dive.mp3
-    getting-started-with-github-actions.md
-```
+   Keep the returned URL unchanged, including any URL encoding. An absolute HTTPS URL avoids resolving against a post route. `audioUrl` remains optional.
+5. Before publishing the post, open that exact URL in a private browser session and confirm it is publicly accessible. Build and preview the site, then test play, pause, duration, and seeking in the actual player. A download alone does not establish that playback and seeking work. If the asset or player fails, fix the hosting issue before publishing the reference.
 
-The build script copies all non-Markdown files from `content/` to `public/content/` recursively, so the file will be accessible at `/content/posts/getting-started-with-github-actions/audio-deep-dive.mp3` in the browser.
+GitHub serves release downloads via redirects; the release and its assets must remain public and available. Deleting a release or asset, changing a filename, or hitting service limits can break playback. GitHub Release assets have [documented size and count limits](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas); verify current limits before uploading. MP3 has broad browser support; other formats, such as M4A, Opus, and OGG, vary by browser.
 
-## Supported formats
+Use MP3 for the best browser compatibility. M4A/AAC is widely supported in modern browsers; OGG Vorbis and Opus in WebM have more limited Safari support. Verify the chosen file in the browsers your readers use.
 
-Use **MP3** (`.mp3`) as the primary format — it has near-universal browser support. Alternatives:
+## Existing audio and repository guard
 
-| Format      | Extension | Notes                                     |
-| ----------- | --------- | ----------------------------------------- |
-| MP3         | `.mp3`    | Best compatibility across all browsers    |
-| AAC         | `.m4a`    | Good quality, supported everywhere modern |
-| Opus (WebM) | `.webm`   | Best compression, limited Safari support  |
-| OGG Vorbis  | `.ogg`    | Open format, not supported in Safari      |
+The four existing MP3/M4A files under `content/posts/` remain tracked and keep their current `/content/posts/...` URLs. The content build copies them to `public/content/`; do not place source files directly in that generated, ignored directory. Their existing Git blobs add clone and history cost. A normal removal or move does **not** remove those blobs from history; do not rewrite history or force-push without measuring the benefit and coordinating the change. Git LFS is not an alternative for Pages-served audio: [GitHub Pages does not support Git LFS](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage).
 
-## Setting the frontmatter field
+Run `npm run check:audio` after staging changes. The independent audio CI workflow also checks the tracked index on pull requests and pushes to `main`; preventing merges on failure requires a repository ruleset or branch protection that makes this check required. It rejects audio blobs larger than **5 MiB**, except the exact paths and blob IDs of the four existing files. Replacing a legacy file with another large blob is therefore rejected too. This is a safety net, not permission to commit smaller new recordings: use releases for all new audio. The check covers common audio-only extensions (AAC, AIFF, FLAC, M4A, MP3, OGA, OGG, Opus, WAV and WMA); it does not identify audio stored under other extensions or inside video containers such as WebM. It checks staged/tracked content, not unstaged or untracked files.
 
-Add `audioUrl` with an **absolute path** (starting with `/`) to the post's frontmatter:
+## Troubleshooting and accessibility
 
-```yaml
----
-title: Getting started with GitHub Actions
-date: 2026-03-04
-tags: [github, ci-cd, devops]
-description: A practical introduction to GitHub Actions workflows.
-audioUrl: /content/posts/getting-started-with-github-actions/audio-deep-dive.mp3
----
-```
+| Symptom | Check |
+| --- | --- |
+| Player does not appear | Confirm `audioUrl` is in the post frontmatter and rebuild the content. |
+| Audio does not load | Check the exact asset URL in a private browser and confirm the release is public and the asset still exists. For legacy paths, confirm the tracked file exists under `content/`. |
+| Duration or seeking fails | Test the format and response in the target browser, including redirects and range requests; use a compatible MP3 and verify the actual player. |
 
-> [!NOTE]
-> Because `audioUrl` is optional, posts without the field are completely unaffected — they render exactly as before.
-
-## Why use an absolute path
-
-Post routes look like `/posts/<slug>`. A relative path such as `audio-deep-dive.mp3` would resolve to `/posts/audio-deep-dive.mp3`, which is incorrect. Use the full path from the site root:
-
-```
-/content/posts/<slug>/<filename>.mp3
-```
-
-## Full example
-
-**File layout:**
-
-```
-content/posts/my-deep-dive/deep-dive.mp3
-content/posts/my-deep-dive.md
-```
-
-**Frontmatter in `content/posts/my-deep-dive.md`:**
-
-```yaml
----
-title: My deep dive
-date: 2026-03-04
-tags: [example]
-description: A post with an accompanying audio deep dive.
-audioUrl: /content/posts/my-deep-dive/deep-dive.mp3
----
-```
-
-The player will appear above the post body with the title used as its accessible label.
-
-## Accessibility considerations
-
-- The player is wrapped in a labelled `role="region"` landmark (`Audio deep dive: <title>`).
-- The play/pause button has an `aria-label` that updates to reflect the current state.
-- The seek range input has an `aria-label` of `"Seek"`.
-- The time display is excluded from live announcements (`aria-live="off"`) to avoid constant screen-reader interruptions.
-
-Make sure the audio file itself is accessible where relevant (e.g. provide a transcript for content-heavy narration).
-
-## Troubleshooting
-
-| Symptom                                | Likely cause                                                          | Fix                                                                                                                     |
-| -------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Player does not appear                 | `audioUrl` not in frontmatter, or build not re-run                    | Add/correct the field and run `npm run build`                                                                           |
-| Player appears but audio does not load | Wrong path in `audioUrl`                                              | Verify the file exists under `content/` at the corresponding path                                                       |
-| 404 when clicking play                 | File not committed / not in `content/`                                | Ensure the audio file is committed and lives under `content/posts/<slug>/`, not `public/content/` (which is gitignored) |
-| Audio plays but seek bar is stuck at 0 | Browser cannot determine duration (streaming URL, unsupported format) | Use a locally served MP3 with a proper `Content-Length` header                                                          |
+The player has a labelled region, labelled play/pause button and seek control, and a time display excluded from live announcements. Provide a transcript for content-heavy narration.

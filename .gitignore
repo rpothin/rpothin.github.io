@@ -38,3 +38,8 @@ public/rss.xml
 # Temporary files
 temp
 plans
+
+# Local Ghostwriter working material
+/.ghostwriter/drafts/
+/.ghostwriter/transcripts/
+/.ghostwriter/attachments/

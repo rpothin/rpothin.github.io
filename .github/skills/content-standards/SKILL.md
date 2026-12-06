@@ -1,6 +1,6 @@
 ---
 name: content-standards
-description: "Content quality standards for this developer blog. Two modes: preparation (load standards before writing content) and review (validate content via sub-agent after writing). Covers frontmatter schemas, code-block annotation, GitHub alerts, link validation, slug naming, media rules, and confidence thresholds. Use when creating, polishing, reviewing, or migrating Markdown content under content/posts/."
+description: "Content quality standards for this developer blog, covering frontmatter, formatting, links, media, and review. Use when creating, polishing, or reviewing working drafts under .ghostwriter/drafts/ or published and migrated Markdown under content/posts/. Do not use for unrelated documentation."
 ---
 
 # Content Standards
@@ -26,6 +26,8 @@ Validate content **after** writing, when you consider it ready for review. Spin 
 ## Procedure (quick reference)
 
 Apply these checks in order when creating or polishing a Markdown file. Full details for each rule are in [references/quality-standards.md](references/quality-standards.md).
+
+Working drafts remain in `.ghostwriter/drafts/` until the author explicitly approves promotion to `content/posts/`. The content build does not read drafts; publication and build validation apply only after promotion.
 
 1. **Validate frontmatter** — enforce the correct schema (with optional provenance fields for migrated posts).
 2. **Remove duplicate first heading** — if the body starts with a `#` that matches the title.

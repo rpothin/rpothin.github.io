@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "prebuild": "npx tsx scripts/build-content.ts",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npx tsx scripts/build-pages.ts",
     "build:content": "npx tsx scripts/build-content.ts",
+    "check:audio": "node scripts/check-audio-size.mjs",
+    "test:scripts": "node --test scripts/check-audio-size.test.mjs scripts/tests/save-ghostwriter-transcript.test.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

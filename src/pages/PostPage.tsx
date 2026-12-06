@@ -189,7 +189,7 @@ export function PostPage({ onMeta, scrollContainerRef }: PostPageProps) {
           )}
         </div>
       )}
-      {meta?.audioUrl && <AudioPlayer src={meta.audioUrl} title={meta.title} />}
+      {meta?.audioUrl && <AudioPlayer key={meta.audioUrl} src={meta.audioUrl} title={meta.title} />}
       <MarkdownRenderer html={processedHtml} />
       <section
         aria-labelledby="post-discussions-heading"

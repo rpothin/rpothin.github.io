@@ -6,6 +6,7 @@ import { fromHighlighter } from "@shikijs/markdown-it/core";
 import { createHighlighterCore } from "shiki/core";
 import { createOnigurumaEngine } from "shiki/engine/oniguruma";
 import lunr from "lunr";
+import { getSiteUrl } from "./site-url";
 
 const CONTENT_DIR = path.resolve("content");
 const PUBLIC_DIR = path.resolve("public");
@@ -14,26 +15,6 @@ const LEGACY_ARCHIVE_META_PATH = path.join(PUBLIC_DIR, "archive-meta.json");
 
 const RSS_OUTPUT_PATH = path.join(PUBLIC_DIR, "rss.xml");
 const RSS_ITEM_LIMIT = 20;
-const DEFAULT_SITE_URL = "https://rpothin.github.io";
-
-function readDotEnvValue(key: string): string | null {
-  const envPath = path.resolve(".env");
-  if (!fs.existsSync(envPath)) return null;
-  const raw = fs.readFileSync(envPath, "utf-8");
-  for (const line of raw.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const match = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
-    if (!match) continue;
-    const k = match[1];
-    if (k !== key) continue;
-    let v = match[2] ?? "";
-    // strip surrounding quotes
-    v = v.replace(/^\s*['"]/, "").replace(/['"]\s*$/, "");
-    return v.trim();
-  }
-  return null;
-}
 
 interface TreeNode {
   name: string;
@@ -66,11 +47,6 @@ function stripHtml(html: string): string {
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-function normalizeSiteUrl(input: string): string {
-  const trimmed = input.trim().replace(/\/+$/, "");
-  return trimmed;
 }
 
 function xmlEscape(text: string): string {
@@ -167,7 +143,7 @@ function collectMarkdownFiles(dir: string, basePath = ""): string[] {
     if (entry.isDirectory()) {
       files.push(...collectMarkdownFiles(path.join(dir, entry.name), rel));
     } else if (entry.name.endsWith(".md")) {
-      files.push(rel);
+      files.push(rel.split(path.sep).join("/"));
     }
   }
   return files;
@@ -198,7 +174,7 @@ function buildFileTree(files: string[]): TreeNode[] {
   const root: TreeNode[] = [];
 
   for (const filePath of files) {
-    const parts = filePath.replace(/\.md$/, "").split(path.sep);
+    const parts = filePath.replace(/\.md$/, "").split("/");
     let current = root;
 
     for (let i = 0; i < parts.length; i++) {
@@ -232,11 +208,7 @@ function buildFileTree(files: string[]): TreeNode[] {
 }
 
 async function main() {
-  const envSiteUrl =
-    (process.env.SITE_URL && process.env.SITE_URL.trim().length > 0
-      ? process.env.SITE_URL
-      : null) ?? readDotEnvValue("SITE_URL");
-  const siteUrl = normalizeSiteUrl(envSiteUrl || DEFAULT_SITE_URL);
+  const siteUrl = getSiteUrl();
   if (!/^https?:\/\//i.test(siteUrl)) {
     console.warn(
       `⚠️ SITE_URL looks unusual (expected http(s)://...). Using as-is: ${siteUrl}`,
@@ -372,7 +344,7 @@ async function main() {
   const rssItemsXml = rssPostsMeta
     .slice(0, RSS_ITEM_LIMIT)
     .map((post) => {
-      const postUrl = `${siteUrl}/posts/${encodeURIComponent(post.slug)}`;
+      const postUrl = `${siteUrl}/posts/${encodeURIComponent(post.slug)}/`;
       const pubDate = toRssPubDate(post.date);
       const plainText = postPlainTextBySlug.get(post.slug) || "";
       const summarySource =
@@ -389,7 +361,7 @@ async function main() {
         "    <item>",
         `      <title>${xmlEscape(post.title || post.slug)}</title>`,
         `      <link>${xmlEscape(postUrl)}</link>`,
-        `      <guid isPermaLink="true">${xmlEscape(postUrl)}</guid>`,
+        `      <guid isPermaLink="true">${xmlEscape(postUrl.slice(0, -1))}</guid>`,
         pubDate ? `      <pubDate>${xmlEscape(pubDate)}</pubDate>` : null,
         `      <description>${xmlEscape(summarySource)}</description>`,
         categories || null,

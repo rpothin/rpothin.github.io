@@ -91,6 +91,32 @@ function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  useEffect(() => {
+    const currentCanonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const normalizePath = (value: string) => value.replace(/\/+$/, "") || "/";
+    if (currentCanonical && normalizePath(new URL(currentCanonical.href).pathname) === normalizePath(location.pathname)) {
+      return;
+    }
+
+    const controller = new AbortController();
+    fetch(location.pathname, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Unable to load page metadata: ${response.status}`);
+        return response.text();
+      })
+      .then((html) => {
+        const page = new DOMParser().parseFromString(html, "text/html");
+        const metadata = page.head.querySelectorAll("[data-page-seo]");
+        if (!metadata.length) return;
+        document.head.querySelectorAll("[data-page-seo]").forEach((element) => element.remove());
+        metadata.forEach((element) => document.head.appendChild(document.importNode(element, true)));
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) console.error(error);
+      });
+    return () => controller.abort();
+  }, [location.pathname]);
+
   // Handle responsive sidebar behavior on viewport resize/orientation change
   useEffect(() => {
     // Guard against SSR
@@ -134,7 +160,8 @@ function AppLayout() {
     localStorage.setItem(storageKey, String(sidebarVisible));
   }, [sidebarVisible]);
 
-  const activeTabId = routeToTabId(location.pathname);
+  const routePath = location.pathname.replace(/\/+$/, "") || "/";
+  const activeTabId = routeToTabId(routePath);
 
   // Move focus to main content on route change for screen-reader users
   useEffect(() => {
@@ -142,16 +169,16 @@ function AppLayout() {
   }, [location.pathname]);
 
   const currentPath =
-    location.pathname === "/about"
+    routePath === "/about"
       ? "about"
-      : location.pathname === "/privacy"
+      : routePath === "/privacy"
         ? "privacy"
-        : location.pathname === "/tips"
+        : routePath === "/tips"
           ? "tips"
-          : location.pathname === "/resume"
+          : routePath === "/resume"
             ? "resume"
-            : location.pathname.startsWith("/posts/")
-              ? `posts/${location.pathname.replace("/posts/", "")}`
+            : routePath.startsWith("/posts/")
+              ? `posts/${routePath.replace("/posts/", "")}`
               : "";
 
   const handleMeta = useCallback((meta: PageMeta) => {

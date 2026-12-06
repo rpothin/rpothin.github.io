@@ -11,6 +11,7 @@ export function AudioPlayer({ src, title }: AudioPlayerProps) {
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
+  const [playbackError, setPlaybackError] = useState(false);
 
   function formatTime(seconds: number): string {
     if (!isFinite(seconds) || isNaN(seconds)) return "0:00";
@@ -25,7 +26,7 @@ export function AudioPlayer({ src, title }: AudioPlayerProps) {
     if (playing) {
       audio.pause();
     } else {
-      audio.play().catch(() => {});
+      audio.play().catch(() => setPlaybackError(true));
     }
   }
 
@@ -68,7 +69,8 @@ export function AudioPlayer({ src, title }: AudioPlayerProps) {
         ref={audioRef}
         src={src}
         preload="metadata"
-        onPlay={() => setPlaying(true)}
+        onPlay={() => { setPlaying(true); setPlaybackError(false); }}
+        onError={() => { setPlaying(false); setPlaybackError(true); }}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
         onTimeUpdate={handleTimeUpdate}
@@ -146,6 +148,12 @@ export function AudioPlayer({ src, title }: AudioPlayerProps) {
           {formatTime(currentTime)}&nbsp;/&nbsp;{formatTime(duration)}
         </span>
       </div>
+      {playbackError && (
+        <p role="alert" className="text-xs">
+          Audio could not be played.{" "}
+          <a href={src} download className="underline">Download audio</a>
+        </p>
+      )}
     </div>
   );
 }

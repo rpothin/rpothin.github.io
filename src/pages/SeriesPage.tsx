@@ -1,37 +1,35 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { useCatalog } from "../hooks/useCatalog";
+import { Icon } from "../components/Icon";
 
 export function SeriesPage({ onMeta }: { onMeta: (meta: { title: string; path: string; readingTime: number }) => void }) {
   const { slug } = useParams();
   const { posts, series, loading, error } = useCatalog();
   const item = series.find((entry) => entry.slug === slug);
   useEffect(() => {
-    if (!loading) onMeta({ title: item?.title || "Series", path: slug ? `series/${slug}` : "series", readingTime: 0 });
+    if (!loading) onMeta({ title: item?.title || "Projects", path: slug ? `series/${slug}` : "series", readingTime: 0 });
   }, [loading, item, slug, onMeta]);
   if (error) return <div className="library-page" role="alert">{error}</div>;
-  if (loading) return <div className="library-page" role="status">Loading series…</div>;
-  if (slug && !item) return <div className="library-page"><h1>Series not found</h1><Link to="/series">Browse series</Link></div>;
+  if (loading) return <div className="library-page" role="status">Loading projects…</div>;
+  if (slug && !item) return <div className="library-page"><h1>Series not found</h1><Link to="/series">Browse projects</Link></div>;
   return (
-    <div className="library-page series-page">
+    <div className="project-surface">
       {item ? <>
-        <Link className="back-link" to="/series">← All series</Link>
-        <header className="page-heading"><h1>{item.title}</h1><p>{item.description}</p></header>
-        <div className="series-summary"><span>{item.posts.length} articles · Curated reading order</span><Link to={`/posts/${item.posts[0]}`}>Start reading →</Link></div>
-        <h2>In this series</h2>
-        <ol className="series-articles">{item.posts.map((postSlug) => {
-          const post = posts.find((entry) => entry.slug === postSlug)!;
-          return <li key={postSlug}><Link to={`/posts/${postSlug}`}>{post.title}</Link><p>{post.description}</p><time dateTime={post.date}>{post.date}</time></li>;
-        })}</ol>
-        <Link to={`/?tag=${encodeURIComponent(item.tag)}`}>Find these articles in the library</Link>
+        <header className="project-heading"><h1>{item.title}</h1><p>{item.description}</p></header>
+        <details className="overview-group" open>
+          <summary><Icon name="chevron" className="disclosure-icon" /><span>Articles</span><small>{item.posts.length}</small></summary>
+          <ol className="overview-posts">{item.posts.map((postSlug, index) => {
+            const post = posts.find((entry) => entry.slug === postSlug)!;
+            return <li key={postSlug}><span className="overview-order">{index + 1}</span><div><Link to={`/posts/${postSlug}`}>{post.title}</Link><details className="overview-description"><summary>Details</summary><p>{post.description}</p></details></div><time className="overview-date" dateTime={post.date}>{post.date}</time><Link className="overview-open" aria-label={`Open ${post.title}`} to={`/posts/${postSlug}`}><Icon name="file" /></Link></li>;
+          })}</ol>
+        </details>
+        <div className="project-actions"><Link to={`/posts/${item.posts[0]}`}>Start reading</Link><Link to={`/?series=${encodeURIComponent(item.slug)}`}>Browse in Library</Link></div>
       </> : <>
-        <header className="page-heading"><h1>Series</h1><p>Connected articles. A little context, a clear starting point, and room to explore.</p></header>
-        <div className="series-overviews">{series.map((entry) => <section key={entry.slug}>
-          <span className="series-symbol" aria-hidden="true">▧</span>
-          <h2><Link to={`/series/${entry.slug}`}>{entry.title}</Link></h2>
-          <p>{entry.description}</p><small>{entry.posts.length} articles</small>
-          <Link className="overview-link" to={`/series/${entry.slug}`}>View overview →</Link>
-        </section>)}</div>
+        <header className="project-heading"><h1>Projects</h1><p>Article series, organized as projects. Open an Overview to follow their curated reading order.</p></header>
+        <details className="overview-group" open><summary><Icon name="chevron" className="disclosure-icon" /><span>Series</span><small>{series.length}</small></summary>
+          <ul className="project-list">{series.map((entry) => <li key={entry.slug}><Icon name="project" className="series-symbol" /><div><Link to={`/series/${entry.slug}`}>{entry.title}</Link><p>{entry.description}</p><small>{entry.posts.length} posts</small></div><Link to={`/series/${entry.slug}`} aria-label={`Open ${entry.title} Overview`}><Icon name="overview" /></Link></li>)}</ul>
+        </details>
       </>}
     </div>
   );

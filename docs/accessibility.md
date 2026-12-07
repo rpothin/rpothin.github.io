@@ -3,16 +3,20 @@
 ## Reader navigation
 
 The live shell is implemented in `src/App.tsx` and styled in `src/App.css`.
-It provides named main, series, supporting-page, and open-document navigation
-landmarks plus one `main` reading region. Decorative symbols and the avatar
+It provides named main, project, pinned-post, post-collection, workspace-surface,
+supporting-page, and open-document navigation landmarks plus one `main` reading
+region. Decorative line icons and the avatar
 are hidden from assistive technology.
 
 Open documents are **semantic links**, not an ARIA tab widget. Each link remains
 a normal browser link, and the current document has `aria-current="page"`.
 Separate named buttons close documents. Closing the active document navigates
-to an adjacent one; closing the last returns to Articles. Closing an inactive
+to an adjacent one; closing the last returns to its project Overview, or Library
+for a standalone post. Closing an inactive
 document moves focus to a remaining document link. Nothing is stored for
-document restoration across reloads.
+document restoration across reloads. Overview and Library are separate fixed
+navigation surfaces without close buttons. Direct article routes select a project
+only for unambiguous series membership.
 
 At narrow widths, Menu exposes an inline navigation region using
 `aria-expanded` and `aria-controls`. It is not a modal, so no focus trap is
@@ -32,10 +36,20 @@ focus rings via `:focus-visible`. Links and buttons use native keyboard behavior
 the existing full-text Lunr index. Result counts and loading state use a polite
 status region. Invalid queries, content loading errors, and unavailable search
 are exposed rather than presented as empty success. Clear resets the library.
-Topic and sort changes participate in browser history; typing updates the
+Series, pinned, topic and sort changes participate in browser history; typing updates the
 current URL without adding a history entry for each character.
 
-Series overviews use ordered lists and ordinary article links. The manifest
+The Sessions-style Library uses a semantic table with column headers, group
+headers, and named expand/collapse buttons controlling row groups. Descriptions
+are available in native Details disclosures. Publication dates move into the
+name cell on narrow screens; full article names remain accessible even when
+desktop styling truncates them.
+
+Pin buttons expose their state through `aria-pressed`. Pins exist only in page
+memory for this visit; no storage or server synchronization is implied.
+
+Project Overviews use ordered lists and ordinary article links inside a native
+Articles disclosure. Sidebar post collections also use native disclosures. The manifest
 validator rejects missing, duplicate, unpublished, or incorrectly tagged
 members. The static HTML contains the same reading order for non-JavaScript
 readers and crawlers.
@@ -55,12 +69,15 @@ Discussion links remain accessible external links.
 ## Reflow, themes, and printing
 
 The sidebar becomes inline mobile navigation below 768px. Filters wrap,
-article dates move below text, and open documents scroll independently.
+post dates move below names, and the fixed-surface/document strip scrolls
+independently. The desktop sidebar hide/restore controls are named buttons.
 Dark and light palettes provide readable text and focus indicators without
 using color alone to indicate the current page. Reduced-motion preferences
 disable the small navigation transitions.
 
-Print styles remove navigation, filters, topic controls, audio and copy
+The read-only canvas has a sticky document header with functional Pin and Print
+buttons, not an editing toolbar. Print styles remove navigation, filters, topic
+controls, audio and copy
 buttons, release the reading area's scroll constraints, and select light
 syntax colors. Verify representative long articles, tables, images and code
 blocks when changing reader styles.

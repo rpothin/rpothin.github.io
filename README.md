@@ -4,7 +4,8 @@ A personal developer blog with a GitHub Copilot App-inspired reading experience,
 
 ## Features
 
-- **Reader workspace** – Responsive navigation, searchable article library, and open-document links for the current visit
+- **Copilot App-like workspace** – Projects (series), Pinned posts for this visit, and Sessions-style grouped post discovery
+- **Read-only Markdown canvases** – Fixed Overview/Library surfaces alongside transient article document tabs
 - **Ordered series** – Shareable overviews and static pages from a validated manifest
 - **Dark / Light theme** – Toggle with localStorage persistence
 - **Accessible by default** – Skip link, ARIA landmarks, keyboard navigation, focus management, screen-reader live regions
@@ -78,6 +79,14 @@ Open-document navigation is kept in React memory only. Article URLs, not documen
 IDs, remain authoritative on reload and browser history navigation. Library
 filters use URL query parameters. The original welcome post is historical
 context, not instructions for the current interface.
+
+The Library presents actual posts in a compact Sessions-style table, with
+collapsible series groups, real publication dates, topics, details, and pinning.
+Pins also last only for the current visit. Series are Projects: their Overview
+is a fixed workspace surface, not a closable document. A direct post link infers
+project context only when it has exactly one series membership; standalone and
+multi-series posts use the neutral workspace. No agent activity or editor
+controls are simulated.
 
 ## Search discovery
 

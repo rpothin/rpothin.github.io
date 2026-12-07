@@ -10,10 +10,11 @@ import { ResumePage } from "./pages/ResumePage";
 import { useCatalog } from "./hooks/useCatalog";
 import { CatalogProvider } from "./components/CatalogProvider";
 import { useTheme } from "./hooks/useTheme";
+import { Icon } from "./components/Icon";
+import { postGroups, projectForRoute } from "./workspace";
 import "./App.css";
 
 interface DocumentLink { path: string; title: string }
-const LIBRARY: DocumentLink = { path: "/", title: "Articles" };
 
 function ArchiveRedirect() {
   const { "*": archivePath } = useParams();
@@ -23,13 +24,25 @@ function ArchiveRedirect() {
 
 function AppLayout() {
   const { theme, toggleTheme } = useTheme();
-  const { series } = useCatalog();
+  const { posts, series } = useCatalog();
   const location = useLocation();
   const navigate = useNavigate();
   const mainRef = useRef<HTMLElement>(null);
+  const searchRequested = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [documents, setDocuments] = useState<DocumentLink[]>([LIBRARY]);
+  const [sidebarVisible, setSidebarVisible] = useState(true);
+  const [documents, setDocuments] = useState<DocumentLink[]>([]);
+  const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   const route = location.pathname.replace(/\/+$/, "") || "/";
+  const project = projectForRoute(route, series);
+  const groups = postGroups(posts, series);
+  const togglePin = useCallback((slug: string) => {
+    setPinned((previous) => {
+      const next = new Set(previous);
+      if (next.has(slug)) next.delete(slug); else next.add(slug);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -55,11 +68,14 @@ function AppLayout() {
   }, [location.pathname]);
 
   useEffect(() => {
-    mainRef.current?.focus();
+    const searchInput = searchRequested.current ? document.getElementById("post-search") : null;
+    (searchInput || mainRef.current)?.focus();
+    searchRequested.current = false;
     mainRef.current?.scrollTo(0, 0);
   }, [location.pathname]);
 
   const handleMeta = useCallback((meta: { title: string; path: string; readingTime: number }) => {
+    if (!meta.path || meta.path === "series" || meta.path.startsWith("series/")) return;
     const path = meta.path ? `/${meta.path}` : "/";
     setDocuments((previous) => {
       const existing = previous.find((doc) => doc.path === path);
@@ -73,10 +89,19 @@ function AppLayout() {
   function closeDocument(path: string) {
     const index = documents.findIndex((doc) => doc.path === path);
     const remaining = documents.filter((doc) => doc.path !== path);
-    const next = remaining[Math.min(index, remaining.length - 1)] || LIBRARY;
-    setDocuments(remaining.length ? remaining : [LIBRARY]);
-    if (route === path) navigate(next.path);
-    else requestAnimationFrame(() => document.getElementById(`document-${encodeURIComponent(next.path)}`)?.focus());
+    const next = remaining[Math.min(index, remaining.length - 1)];
+    setDocuments(remaining);
+    if (route === path) navigate(next?.path || (project ? `/series/${project.slug}` : "/"));
+    else requestAnimationFrame(() => document.getElementById(next ? `document-${encodeURIComponent(next.path)}` : "surface-library")?.focus());
+  }
+
+  function openSearch() {
+    setMenuOpen(false);
+    if (route === "/") document.getElementById("post-search")?.focus();
+    else {
+      searchRequested.current = true;
+      navigate("/");
+    }
   }
 
   return (
@@ -85,44 +110,64 @@ function AppLayout() {
         <Link to="/">Raphael Pothin</Link>
         <button type="button" aria-expanded={menuOpen} aria-controls="reader-sidebar" onClick={() => setMenuOpen(!menuOpen)}>Menu</button>
       </header>
-      <aside id="reader-sidebar" className={`reader-sidebar ${menuOpen ? "is-open" : ""}`}>
-        <Link to="/" className="reader-brand" onClick={() => setMenuOpen(false)}>
-          <img src="/github-avatar.png" alt="" width="36" height="36" />
-          <span>Raphael Pothin<small>Developer blog</small></span>
-        </Link>
-        <nav aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
-          <NavLink to="/" end><span aria-hidden="true">▤</span> Articles</NavLink>
-          <NavLink to="/series" end><span aria-hidden="true">▧</span> Series</NavLink>
-          <NavLink to="/about"><span aria-hidden="true">○</span> About</NavLink>
-        </nav>
-        <h2 className="sidebar-label">Explore a series</h2>
-        <nav aria-label="Series" onClick={() => setMenuOpen(false)}>
-          {series.map((item) => <NavLink key={item.slug} to={`/series/${item.slug}`}><span className="series-symbol" aria-hidden="true">▧</span>{item.title}</NavLink>)}
-        </nav>
-        <div className="sidebar-footer">
-          <p>Notes from building, learning<br />and working in software.</p>
-          <nav aria-label="More" onClick={() => setMenuOpen(false)}>
-            <NavLink to="/resume">Resume</NavLink>
-            <NavLink to="/tips">Reading guide</NavLink>
-            <NavLink to="/privacy">Privacy</NavLink>
-            <a href="/rss.xml">RSS feed</a>
+      <aside id="reader-sidebar" className={`reader-sidebar ${menuOpen ? "is-open" : ""} ${sidebarVisible ? "" : "is-collapsed"}`}>
+        <div className="sidebar-utilities">
+          <button className="icon-button" type="button" aria-label="Hide sidebar" onClick={() => setSidebarVisible(false)}><Icon name="panel" /></button>
+          <button className="icon-button" type="button" aria-label="Search posts" onClick={openSearch}><Icon name="search" /></button>
+        </div>
+        <div className="sidebar-scroll">
+          <nav className="primary-navigation" aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
+            <NavLink to="/" end><Icon name="book" /> Sessions <small>Posts</small></NavLink>
+            <NavLink to="/series" end><Icon name="project" /> Projects <small>Series</small></NavLink>
+            <NavLink to="/tips"><Icon name="info" /> Reading guide</NavLink>
           </nav>
-          <button type="button" className="theme-toggle" onClick={toggleTheme}>Switch to {theme === "dark" ? "light" : "dark"} theme</button>
+          <h2 className="sidebar-label">Projects <span>Series</span></h2>
+          <nav aria-label="Projects" onClick={() => setMenuOpen(false)}>
+            {series.map((item) => <Link key={item.slug} to={`/series/${item.slug}`} aria-current={project?.slug === item.slug ? "true" : undefined} className={project?.slug === item.slug ? "selected-project" : ""}><Icon name="project" className="series-symbol" /><span>{item.title}</span></Link>)}
+          </nav>
+          <h2 className="sidebar-label">Pinned <span>This visit</span></h2>
+          <nav aria-label="Pinned posts" onClick={() => setMenuOpen(false)}>
+            {posts.filter((post) => pinned.has(post.slug)).map((post) => <NavLink key={post.slug} to={`/posts/${post.slug}`}><Icon name="pin" /><span>{post.title}</span></NavLink>)}
+          </nav>
+          {pinned.size === 0 && <p className="sidebar-empty">Pin a post to keep it here.</p>}
+          <h2 className="sidebar-label">Sessions <span>Post collections</span></h2>
+          <nav aria-label="Post collections" onClick={(event) => { if (event.target instanceof Element && event.target.closest("a")) setMenuOpen(false); }}>
+            {groups.map((group) => <details className="sidebar-group" key={group.id} open>
+              <summary><Icon name="chevron" className="disclosure-icon" /><Icon name="folder" className="series-symbol" /><span>{group.title}</span><small>{group.posts.length}</small></summary>
+              {group.posts.map((post) => <NavLink key={post.slug} to={`/posts/${post.slug}`}><Icon name="file" /><span>{post.title}</span></NavLink>)}
+            </details>)}
+          </nav>
+        </div>
+        <div className="sidebar-footer">
+          <nav aria-label="More" onClick={() => setMenuOpen(false)}>
+            <NavLink to="/resume">Resume</NavLink><NavLink to="/privacy">Privacy</NavLink><a href="/rss.xml">RSS</a>
+          </nav>
+          <div className="workspace-identity">
+            <Link to="/about"><img src="/github-avatar.png" alt="" width="28" height="28" /><span>Raphael Pothin<small>Independent developer blog</small></span></Link>
+            <button type="button" className="icon-button" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={toggleTheme}><Icon name="sun" /></button>
+          </div>
         </div>
       </aside>
       <div className="reader-workspace">
-        <nav className="document-nav" aria-label="Open documents for this visit">
+        <div className="workspace-tabs">
+          {!sidebarVisible && <button className="icon-button show-sidebar" type="button" aria-label="Show sidebar" onClick={() => setSidebarVisible(true)}><Icon name="panel" /></button>}
+          <nav className="surface-nav" aria-label="Workspace surfaces">
+            <Link id="surface-overview" to={project ? `/series/${project.slug}` : "/series"} aria-current={route.startsWith("/series") ? "page" : undefined}><Icon name={project ? "overview" : "project"} />{project ? "Overview" : "Projects"}</Link>
+            <Link id="surface-library" to="/" aria-current={route === "/" ? "page" : undefined}><Icon name="book" />Library</Link>
+          </nav>
+          <nav className="document-nav" aria-label="Open documents for this visit">
           {documents.map((doc) => <div className={`document-link ${doc.path === route ? "is-current" : ""}`} key={doc.path}>
-            <Link id={`document-${encodeURIComponent(doc.path)}`} to={doc.path} aria-current={doc.path === route ? "page" : undefined}>{doc.title}</Link>
-            <button type="button" onClick={() => closeDocument(doc.path)} aria-label={`Close ${doc.title}`}>×</button>
+            <Link id={`document-${encodeURIComponent(doc.path)}`} to={doc.path} title={doc.title} aria-current={doc.path === route ? "page" : undefined}><Icon name="file" /><span>{doc.title}</span></Link>
+            <button type="button" className="icon-button" onClick={() => closeDocument(doc.path)} aria-label={`Close ${doc.title}`}><Icon name="close" /></button>
           </div>)}
-        </nav>
+          </nav>
+        </div>
         <main id="main-content" ref={mainRef} tabIndex={-1} className="reader-content">
           <Routes>
-            <Route path="/" element={<HomePage onMeta={handleMeta} />} />
+            <Route path="/" element={<HomePage onMeta={handleMeta} pinned={pinned} onTogglePin={togglePin} />} />
             <Route path="/series" element={<SeriesPage onMeta={handleMeta} />} />
             <Route path="/series/:slug" element={<SeriesPage onMeta={handleMeta} />} />
-            <Route path="/posts/:slug" element={<PostPage onMeta={handleMeta} scrollContainerRef={mainRef} />} />
+            <Route path="/posts/:slug" element={<PostPage onMeta={handleMeta} scrollContainerRef={mainRef} pinned={pinned} onTogglePin={togglePin} />} />
             <Route path="/about" element={<AboutPage onMeta={handleMeta} />} />
             <Route path="/privacy" element={<PrivacyPage onMeta={handleMeta} />} />
             <Route path="/tips" element={<TipsPage onMeta={handleMeta} />} />

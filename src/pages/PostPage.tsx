@@ -5,13 +5,16 @@ import { AudioPlayer } from "../components/AudioPlayer";
 import { MarkdownRenderer } from "../components/MarkdownRenderer";
 import { useCatalog } from "../hooks/useCatalog";
 import { REPOSITORY_DISCUSSIONS_URL } from "../config";
+import { Icon } from "../components/Icon";
 
 interface PostPageProps {
   onMeta: (meta: { title: string; path: string; readingTime: number }) => void;
   scrollContainerRef?: RefObject<HTMLElement | null>;
+  pinned: ReadonlySet<string>;
+  onTogglePin: (slug: string) => void;
 }
 
-export function PostPage({ onMeta, scrollContainerRef }: PostPageProps) {
+export function PostPage({ onMeta, scrollContainerRef, pinned, onTogglePin }: PostPageProps) {
   const { slug = "" } = useParams();
   const { posts, series, loading, error: catalogError } = useCatalog();
   const post = posts.find((entry) => entry.slug === slug);
@@ -61,7 +64,12 @@ export function PostPage({ onMeta, scrollContainerRef }: PostPageProps) {
   const processedHtml = html.replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>\s*/i, "");
 
   return (
-    <article className="max-w-4xl mx-auto">
+    <div className="markdown-canvas">
+      <header className="canvas-header"><Icon name="file" /><span className="canvas-document-title">{post.title}</span><span className="canvas-mode">Markdown · Read only</span>
+        <button type="button" className={`icon-button ${pinned.has(post.slug) ? "is-pinned" : ""}`} aria-label={`${pinned.has(post.slug) ? "Unpin" : "Pin"} ${post.title}`} aria-pressed={pinned.has(post.slug)} onClick={() => onTogglePin(post.slug)}><Icon name="pin" /></button>
+        <button type="button" className="icon-button" aria-label="Print article" onClick={() => window.print()}><Icon name="print" /></button>
+      </header>
+      <article className="canvas-body">
       <header className="post-header">
         <h1>{post.title}</h1>
         <div className="post-details">
@@ -85,6 +93,7 @@ export function PostPage({ onMeta, scrollContainerRef }: PostPageProps) {
         <p className="text-sm mb-4" style={{ color: "var(--reader-muted)" }}>If this post sparked an idea or a question, join the conversation in the repository discussions.</p>
         <a href={REPOSITORY_DISCUSSIONS_URL} target="_blank" rel="noopener noreferrer" style={{ color: "var(--reader-accent)" }}>Visit GitHub Discussions (opens in new tab)</a>
       </section>
-    </article>
+      </article>
+    </div>
   );
 }

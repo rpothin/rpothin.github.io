@@ -1,4 +1,4 @@
-type IconName = "panel" | "search" | "folder" | "project" | "file" | "pin" | "overview" | "book" | "sun" | "info" | "close" | "chevron" | "print";
+type IconName = "panel" | "search" | "folder" | "project" | "file" | "pin" | "overview" | "book" | "sun" | "info" | "close" | "chevron" | "print" | "home" | "shield" | "layers" | "person" | "rss";
 
 const paths: Record<IconName, string> = {
   panel: "M3 3h18v18H3z M9 3v18",
@@ -14,7 +14,17 @@ const paths: Record<IconName, string> = {
   close: "M6 6l12 12 M6 18L18 6",
   chevron: "M8 4l8 8-8 8",
   print: "M6 8V3h12v5 M6 17H3V8h18v9h-3 M6 14h12v7H6z M17 11h1",
+  home: "M3 11l9-8 9 8 M5 10v11h14V10 M9 21v-7h6v7",
+  shield: "M12 2l9 4v6c0 5-9 10-9 10S3 17 3 12V6z M8 12l3 3 5-6",
+  layers: "M12 2L2 7l10 5 10-5z M2 12l10 5 10-5 M2 17l10 5 10-5",
+  person: "M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M4 21v-3a8 8 0 0 1 16 0v3",
+  rss: "M4 4a16 16 0 0 1 16 16 M4 11a9 9 0 0 1 9 9 M4 18h2v2H4z",
 };
+
+export function SeriesIcon({ slug }: { slug: string }) {
+  const protection = slug === "power-platforms-protection";
+  return <Icon name={protection ? "shield" : "layers"} className={protection ? "series-protection" : "series-infrastructure"} />;
+}
 
 export function Icon({ name, className = "" }: { name: IconName; className?: string }) {
   return <svg className={`workspace-icon ${className}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;

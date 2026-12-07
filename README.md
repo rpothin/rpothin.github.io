@@ -4,7 +4,7 @@ A personal developer blog with a GitHub Copilot App-inspired reading experience,
 
 ## Features
 
-- **Copilot App-like workspace** – Projects (series), Pinned posts for this visit, and Sessions-style grouped post discovery
+- **Copilot App-like workspace** – Home starting points, Projects (series), Pinned posts for this visit, and one Posts collection under Sessions
 - **Read-only Markdown canvases** – Fixed Overview/Library surfaces alongside transient article document tabs
 - **Ordered series** – Shareable overviews and static pages from a validated manifest
 - **Dark / Light theme** – Toggle with localStorage persistence
@@ -80,13 +80,16 @@ IDs, remain authoritative on reload and browser history navigation. Library
 filters use URL query parameters. The original welcome post is historical
 context, not instructions for the current interface.
 
-The Library presents actual posts in a compact Sessions-style table, with
-collapsible series groups, real publication dates, topics, details, and pinning.
+The Library at `/` presents all actual posts in one compact Sessions-style table,
+with real publication dates, topics, details, and pinning. `/home/` offers useful
+starting points without a chat or composer. The Posts collection row opens the
+Library; its separate arrow expands or collapses the sidebar list.
 Pins also last only for the current visit. Series are Projects: their Overview
 is a fixed workspace surface, not a closable document. A direct post link infers
 project context only when it has exactly one series membership; standalone and
 multi-series posts use the neutral workspace. No agent activity or editor
-controls are simulated.
+controls are simulated. Supporting Markdown documents and article canvases use
+the available workspace width, with responsive padding and contained code overflow.
 
 ## Search discovery
 

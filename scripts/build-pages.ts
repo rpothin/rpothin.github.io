@@ -94,6 +94,12 @@ const pages: Page[] = [
     content: `<h1>${escapeHtml(siteTitle)}</h1><p>${escapeHtml(siteDescription)}</p><ul>${posts.map((post) =>
       `<li><a href="/posts/${encodeURIComponent(post.slug)}/">${escapeHtml(post.title)}</a></li>`).join("")}</ul>`,
   },
+  {
+    route: "/home/",
+    title: "Home",
+    description: siteDescription,
+    content: `<h1>What will you explore?</h1><p>${escapeHtml(siteDescription)}</p><ul><li><a href="/">Browse all posts</a></li><li><a href="/series/">Follow a series</a></li><li><a href="/about/">Meet the author</a></li></ul>`,
+  },
   ...["about", "privacy", "tips", "resume"].map((slug) => {
     const source = matter(fs.readFileSync(path.join("content", `${slug}.md`), "utf-8"));
     return {

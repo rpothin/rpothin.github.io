@@ -9,7 +9,11 @@ This is a personal developer blog inside a workspace inspired by the GitHub Copi
 
 ## Find an article
 
-The [Library](/) opens a Sessions-style table of published posts. Search covers titles, descriptions, topics, and article text. Choose a series, topic, pinned filter, or sort order to narrow the list. Expand a group to see its posts, or **Details** to read a post's description. **Clear** resets all filters. Search supports Lunr query syntax as well as simple keywords.
+[Home](/home) offers starting points, article series, and the latest posts. Reading Guide, Resume, About, Privacy, and RSS are available in the sidebar's top navigation.
+
+Under **Sessions**, select **Posts** to open the [Library](/). The adjacent arrow independently expands or collapses the list of all posts without navigating. Series appear only under **Projects**, not as duplicate post collections.
+
+The Library searches titles, descriptions, topics, and article text. Choose a series, topic, pinned filter, or sort order to narrow the list. Expand **Posts** to see the results, or **Details** to read a post's description. **Clear** resets all filters. Search supports Lunr query syntax as well as simple keywords.
 
 Topic and sort changes are reflected in the URL, so you can share a filtered library or return to it using your browser history.
 

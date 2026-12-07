@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { HomePage } from "./pages/HomePage";
+import { StartPage } from "./pages/StartPage";
 import { PostPage } from "./pages/PostPage";
 import { SeriesPage } from "./pages/SeriesPage";
 import { AboutPage } from "./pages/AboutPage";
@@ -10,8 +11,8 @@ import { ResumePage } from "./pages/ResumePage";
 import { useCatalog } from "./hooks/useCatalog";
 import { CatalogProvider } from "./components/CatalogProvider";
 import { useTheme } from "./hooks/useTheme";
-import { Icon } from "./components/Icon";
-import { postGroups, projectForRoute } from "./workspace";
+import { Icon, SeriesIcon } from "./components/Icon";
+import { projectForRoute } from "./workspace";
 import "./App.css";
 
 interface DocumentLink { path: string; title: string }
@@ -31,11 +32,11 @@ function AppLayout() {
   const searchRequested = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarVisible, setSidebarVisible] = useState(true);
+  const [postsExpanded, setPostsExpanded] = useState(true);
   const [documents, setDocuments] = useState<DocumentLink[]>([]);
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   const route = location.pathname.replace(/\/+$/, "") || "/";
   const project = projectForRoute(route, series);
-  const groups = postGroups(posts, series);
   const togglePin = useCallback((slug: string) => {
     setPinned((previous) => {
       const next = new Set(previous);
@@ -107,7 +108,7 @@ function AppLayout() {
   return (
     <div className="reader-shell">
       <header className="mobile-header">
-        <Link to="/">Raphael Pothin</Link>
+        <Link to="/home">Raphael Pothin</Link>
         <button type="button" aria-expanded={menuOpen} aria-controls="reader-sidebar" onClick={() => setMenuOpen(!menuOpen)}>Menu</button>
       </header>
       <aside id="reader-sidebar" className={`reader-sidebar ${menuOpen ? "is-open" : ""} ${sidebarVisible ? "" : "is-collapsed"}`}>
@@ -117,31 +118,36 @@ function AppLayout() {
         </div>
         <div className="sidebar-scroll">
           <nav className="primary-navigation" aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
-            <NavLink to="/" end><Icon name="book" /> Sessions <small>Posts</small></NavLink>
-            <NavLink to="/series" end><Icon name="project" /> Projects <small>Series</small></NavLink>
+            <NavLink to="/home"><Icon name="home" /> Home</NavLink>
             <NavLink to="/tips"><Icon name="info" /> Reading guide</NavLink>
+            <NavLink to="/resume"><Icon name="file" /> Resume</NavLink>
+            <NavLink to="/about"><Icon name="person" /> About</NavLink>
+            <NavLink to="/privacy"><Icon name="shield" /> Privacy</NavLink>
+            <a href="/rss.xml"><Icon name="rss" /> RSS</a>
           </nav>
           <h2 className="sidebar-label">Projects <span>Series</span></h2>
           <nav aria-label="Projects" onClick={() => setMenuOpen(false)}>
-            {series.map((item) => <Link key={item.slug} to={`/series/${item.slug}`} aria-current={project?.slug === item.slug ? "true" : undefined} className={project?.slug === item.slug ? "selected-project" : ""}><Icon name="project" className="series-symbol" /><span>{item.title}</span></Link>)}
+            {series.map((item) => <Link key={item.slug} to={`/series/${item.slug}`} aria-current={project?.slug === item.slug ? "true" : undefined} className={project?.slug === item.slug ? "selected-project" : ""}><SeriesIcon slug={item.slug} /><span>{item.title}</span></Link>)}
           </nav>
           <h2 className="sidebar-label">Pinned <span>This visit</span></h2>
           <nav aria-label="Pinned posts" onClick={() => setMenuOpen(false)}>
             {posts.filter((post) => pinned.has(post.slug)).map((post) => <NavLink key={post.slug} to={`/posts/${post.slug}`}><Icon name="pin" /><span>{post.title}</span></NavLink>)}
           </nav>
           {pinned.size === 0 && <p className="sidebar-empty">Pin a post to keep it here.</p>}
-          <h2 className="sidebar-label">Sessions <span>Post collections</span></h2>
+          <h2 className="sidebar-label">Sessions</h2>
           <nav aria-label="Post collections" onClick={(event) => { if (event.target instanceof Element && event.target.closest("a")) setMenuOpen(false); }}>
-            {groups.map((group) => <details className="sidebar-group" key={group.id} open>
-              <summary><Icon name="chevron" className="disclosure-icon" /><Icon name="folder" className="series-symbol" /><span>{group.title}</span><small>{group.posts.length}</small></summary>
-              {group.posts.map((post) => <NavLink key={post.slug} to={`/posts/${post.slug}`}><Icon name="file" /><span>{post.title}</span></NavLink>)}
-            </details>)}
+            <div className="sidebar-group">
+              <div className="collection-row">
+                <button type="button" className="icon-button" aria-label={`${postsExpanded ? "Collapse" : "Expand"} Posts collection`} aria-expanded={postsExpanded} aria-controls="sidebar-posts" onClick={() => setPostsExpanded(!postsExpanded)}><Icon name="chevron" className={postsExpanded ? "is-expanded" : ""} /></button>
+                <NavLink to="/" end><Icon name="folder" className="series-symbol" /><span>Posts</span><small>{posts.length}</small></NavLink>
+              </div>
+              <div id="sidebar-posts" hidden={!postsExpanded}>
+                {posts.map((post) => <NavLink key={post.slug} to={`/posts/${post.slug}`} title={post.title}><Icon name="file" /><span>{post.title}</span></NavLink>)}
+              </div>
+            </div>
           </nav>
         </div>
         <div className="sidebar-footer">
-          <nav aria-label="More" onClick={() => setMenuOpen(false)}>
-            <NavLink to="/resume">Resume</NavLink><NavLink to="/privacy">Privacy</NavLink><a href="/rss.xml">RSS</a>
-          </nav>
           <div className="workspace-identity">
             <Link to="/about"><img src="/github-avatar.png" alt="" width="28" height="28" /><span>Raphael Pothin<small>Independent developer blog</small></span></Link>
             <button type="button" className="icon-button" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={toggleTheme}><Icon name="sun" /></button>
@@ -164,6 +170,7 @@ function AppLayout() {
         </div>
         <main id="main-content" ref={mainRef} tabIndex={-1} className="reader-content">
           <Routes>
+            <Route path="/home" element={<StartPage />} />
             <Route path="/" element={<HomePage onMeta={handleMeta} pinned={pinned} onTogglePin={togglePin} />} />
             <Route path="/series" element={<SeriesPage onMeta={handleMeta} />} />
             <Route path="/series/:slug" element={<SeriesPage onMeta={handleMeta} />} />

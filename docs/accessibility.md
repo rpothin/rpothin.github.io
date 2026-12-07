@@ -4,7 +4,7 @@
 
 The live shell is implemented in `src/App.tsx` and styled in `src/App.css`.
 It provides named main, project, pinned-post, post-collection, workspace-surface,
-supporting-page, and open-document navigation landmarks plus one `main` reading
+and open-document navigation landmarks plus one `main` reading
 region. Decorative line icons and the avatar
 are hidden from assistive technology.
 
@@ -39,8 +39,10 @@ are exposed rather than presented as empty success. Clear resets the library.
 Series, pinned, topic and sort changes participate in browser history; typing updates the
 current URL without adding a history entry for each character.
 
-The Sessions-style Library uses a semantic table with column headers, group
-headers, and named expand/collapse buttons controlling row groups. Descriptions
+Home provides real links to the Library, Projects, author page and recent posts,
+without chat controls. Supporting pages and RSS appear in top sidebar navigation.
+The Sessions-style Library uses a semantic table with column headers, one Posts
+group, and a named expand/collapse button controlling its row group. Descriptions
 are available in native Details disclosures. Publication dates move into the
 name cell on narrow screens; full article names remain accessible even when
 desktop styling truncates them.
@@ -49,7 +51,10 @@ Pin buttons expose their state through `aria-pressed`. Pins exist only in page
 memory for this visit; no storage or server synchronization is implied.
 
 Project Overviews use ordered lists and ordinary article links inside a native
-Articles disclosure. Sidebar post collections also use native disclosures. The manifest
+Articles disclosure. Under Sessions, a single Posts collection links directly to
+Library. Its adjacent named expand/collapse button has `aria-expanded` and
+`aria-controls`; collapsing never navigates. Different Project icon shapes and
+colors supplement visible series titles rather than replacing them. The manifest
 validator rejects missing, duplicate, unpublished, or incorrectly tagged
 members. The static HTML contains the same reading order for non-JavaScript
 readers and crawlers.
@@ -74,6 +79,10 @@ independently. The desktop sidebar hide/restore controls are named buttons.
 Dark and light palettes provide readable text and focus indicators without
 using color alone to indicate the current page. Reduced-motion preferences
 disable the small navigation transitions.
+
+Supporting documents and article Markdown fill the workspace width, with no
+character-width cap or centered narrow wrapper. Responsive padding, line height,
+wrapping, responsive images and independently scrolling code preserve reflow.
 
 The read-only canvas has a sticky document header with functional Pin and Print
 buttons, not an editing toolbar. Print styles remove navigation, filters, topic

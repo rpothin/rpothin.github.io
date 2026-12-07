@@ -2,7 +2,6 @@ import { Fragment, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useCatalog } from "../hooks/useCatalog";
 import { useSearch } from "../hooks/useSearch";
-import { postGroups } from "../workspace";
 import { Icon } from "../components/Icon";
 
 interface HomePageProps {
@@ -29,7 +28,7 @@ export function HomePage({ onMeta, pinned, onTogglePin }: HomePageProps) {
     (!onlyPinned || pinned.has(post.slug)) &&
     (!query.trim() || matching.has(`posts/${post.slug}`)))
     .sort((a, b) => order === "oldest" ? a.date.localeCompare(b.date) : order === "title" ? a.title.localeCompare(b.title) : b.date.localeCompare(a.date));
-  const groups = postGroups(visible, series);
+  const groups = visible.length ? [{ id: "posts", title: "Posts", posts: visible }] : [];
   const tags = [...new Set(posts.flatMap((post) => post.tags))].sort();
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -74,7 +73,7 @@ export function HomePage({ onMeta, pinned, onTogglePin }: HomePageProps) {
           <p className="session-count" role="status">{busy ? "Loading posts…" : `${visible.length} ${visible.length === 1 ? "post" : "posts"}${query ? ` matching “${query}”` : ""}`}</p>
           {!busy && visible.length === 0 && <div className="empty-state"><h2>No posts found</h2><p>Try another keyword or clear your filters.</p></div>}
           <table className="sessions-table">
-            <caption className="sr-only">Published posts grouped by series, with publication dates and topics</caption>
+            <caption className="sr-only">All published posts, with publication dates and topics</caption>
             <thead><tr><th scope="col">Name</th><th scope="col">Published</th><th scope="col">Topic</th><th scope="col"><span className="sr-only">Pin for this visit</span></th></tr></thead>
             {groups.map((group) => <Fragment key={group.id}><tbody>
               <tr className="session-group-header"><th colSpan={4} scope="colgroup">

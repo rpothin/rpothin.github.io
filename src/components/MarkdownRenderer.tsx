@@ -51,7 +51,7 @@ export function MarkdownRenderer({ html }: MarkdownRendererProps) {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || target.hasAttribute("download") || target.target === "_blank") return;
 
       // Only intercept same-origin relative paths (e.g. /posts/..., /about, ...)
-      if (/^\/(?:posts\/|archive\/|series(?:\/|$)|about(?:\/|$)|privacy(?:\/|$)|tips(?:\/|$)|resume(?:\/|$))/.test(href) || href === "/") {
+      if (/^\/(?:posts\/|archive\/|home(?:\/|$)|series(?:\/|$)|about(?:\/|$)|privacy(?:\/|$)|tips(?:\/|$)|resume(?:\/|$))/.test(href) || href === "/") {
         e.preventDefault();
         navigate(href);
       }

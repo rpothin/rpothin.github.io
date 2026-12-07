@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { useCatalog } from "../hooks/useCatalog";
-import { Icon } from "../components/Icon";
+import { Icon, SeriesIcon } from "../components/Icon";
 
 export function SeriesPage({ onMeta }: { onMeta: (meta: { title: string; path: string; readingTime: number }) => void }) {
   const { slug } = useParams();
@@ -28,7 +28,7 @@ export function SeriesPage({ onMeta }: { onMeta: (meta: { title: string; path: s
       </> : <>
         <header className="project-heading"><h1>Projects</h1><p>Article series, organized as projects. Open an Overview to follow their curated reading order.</p></header>
         <details className="overview-group" open><summary><Icon name="chevron" className="disclosure-icon" /><span>Series</span><small>{series.length}</small></summary>
-          <ul className="project-list">{series.map((entry) => <li key={entry.slug}><Icon name="project" className="series-symbol" /><div><Link to={`/series/${entry.slug}`}>{entry.title}</Link><p>{entry.description}</p><small>{entry.posts.length} posts</small></div><Link to={`/series/${entry.slug}`} aria-label={`Open ${entry.title} Overview`}><Icon name="overview" /></Link></li>)}</ul>
+          <ul className="project-list">{series.map((entry) => <li key={entry.slug}><SeriesIcon slug={entry.slug} /><div><Link to={`/series/${entry.slug}`}>{entry.title}</Link><p>{entry.description}</p><small>{entry.posts.length} posts</small></div><Link to={`/series/${entry.slug}`} aria-label={`Open ${entry.title} Overview`}><Icon name="overview" /></Link></li>)}</ul>
         </details>
       </>}
     </div>

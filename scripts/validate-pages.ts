@@ -28,6 +28,7 @@ const siteTitle = "Raphael Pothin - Developer Blog";
 const siteDescription = "Raphael Pothin's developer blog about Power Platform, GitHub, and open source";
 const pageMetadata = new Map<string, { title: string; description: string }>([
   ["/", { title: siteTitle, description: siteDescription }],
+  ["/home/", { title: `Home | ${siteTitle}`, description: siteDescription }],
   ...["about", "privacy", "tips", "resume"].map((slug): [string, { title: string; description: string }] => {
     const source = matter(fs.readFileSync(path.join("content", `${slug}.md`), "utf-8"));
     return [`/${slug}/`, {
@@ -44,7 +45,7 @@ const pageMetadata = new Map<string, { title: string; description: string }>([
     `/series/${item.slug}/`, { title: `${item.title} | ${siteTitle}`, description: item.description },
   ]),
 ]);
-const urls = ["/", "/about/", "/privacy/", "/tips/", "/resume/", "/series/", ...series.map((item) => `/series/${item.slug}/`), ...posts.map((post) => `/posts/${encodeURIComponent(post.slug)}/`)];
+const urls = ["/", "/home/", "/about/", "/privacy/", "/tips/", "/resume/", "/series/", ...series.map((item) => `/series/${item.slug}/`), ...posts.map((post) => `/posts/${encodeURIComponent(post.slug)}/`)];
 const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
 assert.deepEqual(locations, urls.map((url) => escapeHtml(`${siteUrl}${url}`)));
 assert.equal(new Set(locations).size, locations.length, "Duplicate sitemap URL");

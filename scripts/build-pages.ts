@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { getSiteUrl } from "./site-url";
+import { readSeries } from "./series";
+import type { PostMeta } from "../src/types";
 
 interface Post {
   slug: string;
@@ -13,7 +15,8 @@ interface Post {
 const dist = path.resolve("dist");
 const siteUrl = getSiteUrl();
 const template = fs.readFileSync(path.join(dist, "index.html"), "utf-8");
-const posts: Post[] = JSON.parse(fs.readFileSync(path.join(dist, "posts-meta.json"), "utf-8"));
+const posts: (Post & PostMeta)[] = JSON.parse(fs.readFileSync(path.join(dist, "posts-meta.json"), "utf-8"));
+const series = readSeries(posts);
 const siteTitle = "Raphael Pothin - Developer Blog";
 const siteDescription = "Raphael Pothin's developer blog about Power Platform, GitHub, and open source";
 
@@ -100,6 +103,21 @@ const pages: Page[] = [
       content: fs.readFileSync(path.join(dist, "content", `${slug}.html`), "utf-8"),
     };
   }),
+  {
+    route: "/series/",
+    title: "Series",
+    description: "Connected articles with a clear starting point and a curated reading order.",
+    content: `<h1>Series</h1><ul>${series.map((item) => `<li><a href="/series/${item.slug}/">${escapeHtml(item.title)}</a><p>${escapeHtml(item.description)}</p></li>`).join("")}</ul>`,
+  },
+  ...series.map((item) => ({
+    route: `/series/${item.slug}/`,
+    title: item.title,
+    description: item.description,
+    content: `<h1>${escapeHtml(item.title)}</h1><p>${escapeHtml(item.description)}</p><h2>In this series</h2><ol>${item.posts.map((slug) => {
+      const post = posts.find((post) => post.slug === slug)!;
+      return `<li><a href="/posts/${slug}/">${escapeHtml(post.title)}</a><p>${escapeHtml(post.description)}</p></li>`;
+    }).join("")}</ol>`,
+  })),
   ...posts.map((post) => {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug)) {
       throw new Error(`Invalid post slug: ${post.slug}`);

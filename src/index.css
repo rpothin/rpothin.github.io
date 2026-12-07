@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --vscode-editor-background: #1e1e1e;
-  --vscode-editor-foreground: #d4d4d4;
-  --vscode-sideBar-background: #252526;
+  --vscode-editor-background: #101113;
+  --vscode-editor-foreground: #e6e8eb;
+  --vscode-sideBar-background: #191b1e;
   --vscode-activityBar-background: #333333;
   --vscode-activityBar-foreground: #ffffff;
   --vscode-statusBar-background: #007acc;
@@ -11,10 +11,12 @@
   --vscode-tab-activeBackground: #1e1e1e;
   --vscode-tab-inactiveBackground: #2d2d2d;
   --vscode-tab-activeForeground: #ffffff;
-  --vscode-tab-inactiveForeground: #969696;
-  --vscode-input-background: #3c3c3c;
+  --vscode-tab-inactiveForeground: #a6abb2;
+  --vscode-input-background: #22252a;
   --vscode-input-foreground: #cccccc;
-  --vscode-list-hoverBackground: #2a2d2e;
+  --vscode-list-hoverBackground: #272b30;
+  --vscode-textLink-foreground: #73b5ff;
+  --vscode-descriptionForeground: #a6abb2;
   --vscode-list-activeSelectionBackground: #094771;
   --vscode-list-activeSelectionForeground: #ffffff;
   --vscode-badge-background: #4d4d4d;
@@ -34,7 +36,7 @@
 [data-theme="light"] {
   --vscode-editor-background: #ffffff;
   --vscode-editor-foreground: #1e1e1e;
-  --vscode-sideBar-background: #f3f3f3;
+  --vscode-sideBar-background: #f6f8fa;
   --vscode-activityBar-background: #e8e8e8;
   --vscode-activityBar-foreground: #424242;
   --vscode-statusBar-background: #007acc;
@@ -42,7 +44,9 @@
   --vscode-tab-activeBackground: #ffffff;
   --vscode-tab-inactiveBackground: #ececec;
   --vscode-tab-activeForeground: #333333;
-  --vscode-tab-inactiveForeground: #8e8e8e;
+  --vscode-tab-inactiveForeground: #59636e;
+  --vscode-textLink-foreground: #0969da;
+  --vscode-descriptionForeground: #59636e;
   --vscode-input-background: #ffffff;
   --vscode-input-foreground: #616161;
   --vscode-list-hoverBackground: #e8e8e8;

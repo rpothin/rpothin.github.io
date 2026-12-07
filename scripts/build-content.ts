@@ -7,6 +7,7 @@ import { createHighlighterCore } from "shiki/core";
 import { createOnigurumaEngine } from "shiki/engine/oniguruma";
 import lunr from "lunr";
 import { getSiteUrl } from "./site-url";
+import { readSeries } from "./series";
 
 const CONTENT_DIR = path.resolve("content");
 const PUBLIC_DIR = path.resolve("public");
@@ -131,7 +132,7 @@ function processGithubAlerts(html: string): string {
 
 function injectCopyButtons(html: string): string {
   const copyButtonHtml =
-    '<button class="copy-button" type="button" title="Copy code" aria-label="Copy code to clipboard" aria-live="polite" onclick=\'(function(btn){var pre=btn.parentElement;var code=pre?pre.querySelector("code"):null;var text=code?code.textContent||"\':\'":"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){btn.textContent="Copied!";btn.setAttribute("aria-label","Code copied to clipboard");setTimeout(function(){btn.textContent="Copy";btn.setAttribute("aria-label","Copy code to clipboard");},2000);});}})(this)\'>Copy</button>';
+    '<button class="copy-button" type="button" title="Copy code" aria-label="Copy code to clipboard" aria-live="polite" onclick=\'(function(btn){var pre=btn.parentElement;var code=pre?pre.querySelector("code"):null;var text=code?code.textContent||"":"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){btn.textContent="Copied!";btn.setAttribute("aria-label","Code copied to clipboard");setTimeout(function(){btn.textContent="Copy";btn.setAttribute("aria-label","Copy code to clipboard");},2000);});}})(this)\'>Copy</button>';
 
   return html.replace(/<pre(\b[^>]*)><code/gi, `<pre$1>${copyButtonHtml}<code`);
 }
@@ -406,6 +407,11 @@ async function main() {
   });
 
   // Write output files
+  fs.writeFileSync(
+    path.join(PUBLIC_DIR, "series.json"),
+    JSON.stringify(readSeries(postsMeta), null, 2),
+    "utf-8",
+  );
   fs.writeFileSync(
     path.join(PUBLIC_DIR, "file-tree.json"),
     JSON.stringify(fileTree, null, 2),

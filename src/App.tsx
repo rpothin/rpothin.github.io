@@ -1,349 +1,141 @@
-import { useState, useCallback, useEffect, useRef } from "react";
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  Navigate,
-  useNavigate,
-  useLocation,
-  useParams,
-} from "react-router";
-import { ActivityBar } from "./components/ActivityBar";
-import { Sidebar } from "./components/Sidebar";
-import { TabBar } from "./components/TabBar";
-import type { Tab } from "./components/TabBar";
-import { StatusBar } from "./components/StatusBar";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { HomePage } from "./pages/HomePage";
 import { PostPage } from "./pages/PostPage";
+import { SeriesPage } from "./pages/SeriesPage";
 import { AboutPage } from "./pages/AboutPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { TipsPage } from "./pages/TipsPage";
 import { ResumePage } from "./pages/ResumePage";
+import { useCatalog } from "./hooks/useCatalog";
+import { CatalogProvider } from "./components/CatalogProvider";
 import { useTheme } from "./hooks/useTheme";
+import "./App.css";
 
-interface PageMeta {
-  title: string;
-  path: string;
-  readingTime: number;
-}
+interface DocumentLink { path: string; title: string }
+const LIBRARY: DocumentLink = { path: "/", title: "Articles" };
 
-// Mobile breakpoint: screens narrower than this are considered mobile
-const MOBILE_BREAKPOINT_PX = 768;
-
-// localStorage keys for persisting sidebar visibility preference
-const STORAGE_KEY_MOBILE = "vscode-sidebar-visible-mobile";
-const STORAGE_KEY_DESKTOP = "vscode-sidebar-visible-desktop";
-
-const WELCOME_TAB: Tab = {
-  id: "welcome",
-  title: "Welcome",
-  path: "/",
-};
-
-function routeToTabId(pathname: string): string {
-  if (pathname === "/about") return "about";
-  if (pathname === "/privacy") return "privacy";
-  if (pathname === "/tips") return "tips";
-  if (pathname === "/resume") return "resume";
-  if (pathname.startsWith("/posts/"))
-    return `posts/${pathname.replace("/posts/", "")}`;
-  return "welcome";
-}
-
-/** Redirect /archive/<slug> to /posts/<slug> */
 function ArchiveRedirect() {
-  const { "*": archivePath } = useParams<{ "*": string }>();
-  // archivePath may be "slug" or "series-folder/slug" (legacy URLs); always use the last segment
+  const { "*": archivePath } = useParams();
   const slug = (archivePath || "").split("/").filter(Boolean).pop() || "";
   return <Navigate to={`/posts/${slug}`} replace />;
 }
 
 function AppLayout() {
   const { theme, toggleTheme } = useTheme();
-  const mainRef = useRef<HTMLElement>(null);
-  const [sidebarView, setSidebarView] = useState<"explorer" | "search">(
-    "explorer",
-  );
-  const [pendingSearchQuery, setPendingSearchQuery] = useState("");
-  // Initialize sidebar visibility based on responsive logic (see useEffect below)
-  const [sidebarVisible, setSidebarVisible] = useState(() => {
-    // Guard against SSR
-    if (typeof window === "undefined") return true;
-
-    const isMobile = window.innerWidth < MOBILE_BREAKPOINT_PX;
-    const storageKey = isMobile ? STORAGE_KEY_MOBILE : STORAGE_KEY_DESKTOP;
-    const stored = localStorage.getItem(storageKey);
-
-    // If we have a stored preference for this layout, use it
-    if (stored !== null) {
-      return stored === "true";
-    }
-
-    // Default: hidden on mobile, visible on desktop
-    return !isMobile;
-  });
-  const [pageMeta, setPageMeta] = useState<PageMeta>({
-    title: "Welcome",
-    path: "",
-    readingTime: 0,
-  });
-  const [tabs, setTabs] = useState<Tab[]>([WELCOME_TAB]);
-  const navigate = useNavigate();
+  const { series } = useCatalog();
   const location = useLocation();
+  const navigate = useNavigate();
+  const mainRef = useRef<HTMLElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [documents, setDocuments] = useState<DocumentLink[]>([LIBRARY]);
+  const route = location.pathname.replace(/\/+$/, "") || "/";
 
   useEffect(() => {
-    const currentCanonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    const normalizePath = (value: string) => value.replace(/\/+$/, "") || "/";
-    if (currentCanonical && normalizePath(new URL(currentCanonical.href).pathname) === normalizePath(location.pathname)) {
-      return;
-    }
-
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
+    if (canonical && normalize(new URL(canonical.href).pathname) === normalize(location.pathname)) return;
     const controller = new AbortController();
-    fetch(location.pathname, { signal: controller.signal })
+    const metadataPath = normalize(location.pathname) === "/" ? "/" : `${normalize(location.pathname)}/`;
+    fetch(metadataPath, { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error(`Unable to load page metadata: ${response.status}`);
         return response.text();
       })
       .then((html) => {
+        if (controller.signal.aborted) return;
         const page = new DOMParser().parseFromString(html, "text/html");
         const metadata = page.head.querySelectorAll("[data-page-seo]");
         if (!metadata.length) return;
         document.head.querySelectorAll("[data-page-seo]").forEach((element) => element.remove());
         metadata.forEach((element) => document.head.appendChild(document.importNode(element, true)));
       })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) console.error(error);
-      });
+      .catch((error: unknown) => { if (!controller.signal.aborted) console.error(error); });
     return () => controller.abort();
   }, [location.pathname]);
 
-  // Handle responsive sidebar behavior on viewport resize/orientation change
-  useEffect(() => {
-    // Guard against SSR
-    if (typeof window === "undefined") return;
-
-    const mediaQuery = window.matchMedia(
-      `(max-width: ${MOBILE_BREAKPOINT_PX - 1}px)`,
-    );
-
-    const handleResize = (e: MediaQueryListEvent | MediaQueryList) => {
-      const isMobile = e.matches;
-
-      if (isMobile) {
-        // Transitioning to mobile: auto-close sidebar for better UX
-        setSidebarVisible(false);
-      } else {
-        // Transitioning to desktop: restore user preference or default to visible
-        const stored = localStorage.getItem(STORAGE_KEY_DESKTOP);
-        setSidebarVisible(stored !== null ? stored === "true" : true);
-      }
-    };
-
-    // Run on mount to sync with current viewport state in case it changed between
-    // initialization and mount (e.g., if window was resized during React hydration)
-    handleResize(mediaQuery);
-
-    // Subscribe to changes
-    mediaQuery.addEventListener("change", handleResize);
-    return () => mediaQuery.removeEventListener("change", handleResize);
-  }, []);
-
-  // Persist sidebar visibility to localStorage when it changes
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    // Use matchMedia to determine layout consistently with the resize handler
-    const isMobile = window.matchMedia(
-      `(max-width: ${MOBILE_BREAKPOINT_PX - 1}px)`,
-    ).matches;
-    const storageKey = isMobile ? STORAGE_KEY_MOBILE : STORAGE_KEY_DESKTOP;
-    localStorage.setItem(storageKey, String(sidebarVisible));
-  }, [sidebarVisible]);
-
-  const routePath = location.pathname.replace(/\/+$/, "") || "/";
-  const activeTabId = routeToTabId(routePath);
-
-  // Move focus to main content on route change for screen-reader users
   useEffect(() => {
     mainRef.current?.focus();
+    mainRef.current?.scrollTo(0, 0);
   }, [location.pathname]);
 
-  const currentPath =
-    routePath === "/about"
-      ? "about"
-      : routePath === "/privacy"
-        ? "privacy"
-        : routePath === "/tips"
-          ? "tips"
-          : routePath === "/resume"
-            ? "resume"
-            : routePath.startsWith("/posts/")
-              ? `posts/${routePath.replace("/posts/", "")}`
-              : "";
-
-  const handleMeta = useCallback((meta: PageMeta) => {
-    setPageMeta(meta);
-    // Update or create tab for this page
-    const tabId = meta.path ? meta.path : "welcome";
-    const route = meta.path
-      ? meta.path === "about"
-        ? "/about"
-        : `/${meta.path}`
-      : "/";
-
-    setTabs((prev) => {
-      const existing = prev.find((t) => t.id === tabId);
-      if (existing) {
-        // Update title if changed
-        if (existing.title !== meta.title) {
-          return prev.map((t) =>
-            t.id === tabId ? { ...t, title: meta.title } : t,
-          );
-        }
-        return prev;
-      }
-      return [...prev, { id: tabId, title: meta.title, path: route }];
+  const handleMeta = useCallback((meta: { title: string; path: string; readingTime: number }) => {
+    const path = meta.path ? `/${meta.path}` : "/";
+    setDocuments((previous) => {
+      const existing = previous.find((doc) => doc.path === path);
+      if (existing?.title === meta.title) return previous;
+      return existing
+        ? previous.map((doc) => doc.path === path ? { path, title: meta.title } : doc)
+        : [...previous, { path, title: meta.title }];
     });
   }, []);
 
-  const handleSelectTab = useCallback(
-    (tabId: string) => {
-      const tab = tabs.find((t) => t.id === tabId);
-      if (tab) {
-        navigate(tab.path);
-      }
-    },
-    [tabs, navigate],
-  );
-
-  const handleCloseTab = useCallback(
-    (tabId: string) => {
-      setTabs((prev) => {
-        const newTabs = prev.filter((t) => t.id !== tabId);
-        if (newTabs.length === 0) {
-          // No tabs left — go back to Welcome
-          navigate("/");
-          return [WELCOME_TAB];
-        }
-        // If closing the active tab, switch to adjacent
-        if (tabId === activeTabId) {
-          const closedIndex = prev.findIndex((t) => t.id === tabId);
-          const nextTab = newTabs[Math.min(closedIndex, newTabs.length - 1)];
-          navigate(nextTab.path);
-        }
-        return newTabs;
-      });
-    },
-    [activeTabId, navigate],
-  );
-
-  const handleCloseOtherTabs = useCallback(
-    (tabId: string) => {
-      setTabs((prev) => {
-        const kept = prev.filter((t) => t.id === tabId);
-        if (kept.length > 0) {
-          navigate(kept[0].path);
-          return kept;
-        }
-        navigate("/");
-        return [WELCOME_TAB];
-      });
-    },
-    [navigate],
-  );
-
-  const handleCloseAllTabs = useCallback(() => {
-    setTabs([WELCOME_TAB]);
-    navigate("/");
-  }, [navigate]);
+  function closeDocument(path: string) {
+    const index = documents.findIndex((doc) => doc.path === path);
+    const remaining = documents.filter((doc) => doc.path !== path);
+    const next = remaining[Math.min(index, remaining.length - 1)] || LIBRARY;
+    setDocuments(remaining.length ? remaining : [LIBRARY]);
+    if (route === path) navigate(next.path);
+    else requestAnimationFrame(() => document.getElementById(`document-${encodeURIComponent(next.path)}`)?.focus());
+  }
 
   return (
-    <div
-      className="flex h-screen overflow-hidden"
-      style={{ backgroundColor: "var(--vscode-editor-background)" }}
-    >
-      <ActivityBar
-        activeView={sidebarView}
-        onViewChange={setSidebarView}
-        onAbout={() => navigate("/about")}
-        onPrivacy={() => navigate("/privacy")}
-        onTips={() => navigate("/tips")}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        sidebarVisible={sidebarVisible}
-        onToggleSidebar={() => setSidebarVisible((v) => !v)}
-      />
-      <Sidebar
-        activeView={sidebarView}
-        visible={sidebarVisible}
-        currentPath={currentPath}
-        pendingSearchQuery={pendingSearchQuery}
-        onSearchQueryConsumed={() => setPendingSearchQuery("")}
-      />
-      <div className="flex flex-col flex-1 min-w-0">
-        <TabBar
-          tabs={tabs}
-          activeTabId={activeTabId}
-          onSelectTab={handleSelectTab}
-          onCloseTab={handleCloseTab}
-          onCloseOtherTabs={handleCloseOtherTabs}
-          onCloseAllTabs={handleCloseAllTabs}
-        />
-        <main
-          id="main-content"
-          ref={mainRef}
-          tabIndex={-1}
-          className="flex-1 overflow-y-auto"
-          style={{ outline: "none" }}
-        >
+    <div className="reader-shell">
+      <header className="mobile-header">
+        <Link to="/">Raphael Pothin</Link>
+        <button type="button" aria-expanded={menuOpen} aria-controls="reader-sidebar" onClick={() => setMenuOpen(!menuOpen)}>Menu</button>
+      </header>
+      <aside id="reader-sidebar" className={`reader-sidebar ${menuOpen ? "is-open" : ""}`}>
+        <Link to="/" className="reader-brand" onClick={() => setMenuOpen(false)}>
+          <img src="/github-avatar.png" alt="" width="36" height="36" />
+          <span>Raphael Pothin<small>Developer blog</small></span>
+        </Link>
+        <nav aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
+          <NavLink to="/" end><span aria-hidden="true">▤</span> Articles</NavLink>
+          <NavLink to="/series" end><span aria-hidden="true">▧</span> Series</NavLink>
+          <NavLink to="/about"><span aria-hidden="true">○</span> About</NavLink>
+        </nav>
+        <h2 className="sidebar-label">Explore a series</h2>
+        <nav aria-label="Series" onClick={() => setMenuOpen(false)}>
+          {series.map((item) => <NavLink key={item.slug} to={`/series/${item.slug}`}><span className="series-symbol" aria-hidden="true">▧</span>{item.title}</NavLink>)}
+        </nav>
+        <div className="sidebar-footer">
+          <p>Notes from building, learning<br />and working in software.</p>
+          <nav aria-label="More" onClick={() => setMenuOpen(false)}>
+            <NavLink to="/resume">Resume</NavLink>
+            <NavLink to="/tips">Reading guide</NavLink>
+            <NavLink to="/privacy">Privacy</NavLink>
+            <a href="/rss.xml">RSS feed</a>
+          </nav>
+          <button type="button" className="theme-toggle" onClick={toggleTheme}>Switch to {theme === "dark" ? "light" : "dark"} theme</button>
+        </div>
+      </aside>
+      <div className="reader-workspace">
+        <nav className="document-nav" aria-label="Open documents for this visit">
+          {documents.map((doc) => <div className={`document-link ${doc.path === route ? "is-current" : ""}`} key={doc.path}>
+            <Link id={`document-${encodeURIComponent(doc.path)}`} to={doc.path} aria-current={doc.path === route ? "page" : undefined}>{doc.title}</Link>
+            <button type="button" onClick={() => closeDocument(doc.path)} aria-label={`Close ${doc.title}`}>×</button>
+          </div>)}
+        </nav>
+        <main id="main-content" ref={mainRef} tabIndex={-1} className="reader-content">
           <Routes>
-            <Route
-              path="/"
-              element={
-                <HomePage
-                  onMeta={handleMeta}
-                  onSearchTopic={(tag) => {
-                    setPendingSearchQuery(tag);
-                    setSidebarView("search");
-                    if (!sidebarVisible) setSidebarVisible(true);
-                  }}
-                />
-              }
-            />
+            <Route path="/" element={<HomePage onMeta={handleMeta} />} />
+            <Route path="/series" element={<SeriesPage onMeta={handleMeta} />} />
+            <Route path="/series/:slug" element={<SeriesPage onMeta={handleMeta} />} />
+            <Route path="/posts/:slug" element={<PostPage onMeta={handleMeta} scrollContainerRef={mainRef} />} />
             <Route path="/about" element={<AboutPage onMeta={handleMeta} />} />
-            <Route
-              path="/privacy"
-              element={<PrivacyPage onMeta={handleMeta} />}
-            />
+            <Route path="/privacy" element={<PrivacyPage onMeta={handleMeta} />} />
             <Route path="/tips" element={<TipsPage onMeta={handleMeta} />} />
-            <Route
-              path="/resume"
-              element={<ResumePage onMeta={handleMeta} />}
-            />
-            <Route
-              path="/posts/:slug"
-              element={
-                <PostPage onMeta={handleMeta} scrollContainerRef={mainRef} />
-              }
-            />
+            <Route path="/resume" element={<ResumePage onMeta={handleMeta} />} />
             <Route path="/archive/*" element={<ArchiveRedirect />} />
+            <Route path="*" element={<div className="library-page"><h1>Page not found</h1><Link to="/">Browse articles</Link></div>} />
           </Routes>
         </main>
-        <StatusBar
-          filePath={pageMeta.path}
-          readingTime={pageMeta.readingTime || undefined}
-        />
       </div>
     </div>
   );
 }
 
-function App() {
-  return (
-    <BrowserRouter>
-      <AppLayout />
-    </BrowserRouter>
-  );
+export default function App() {
+  return <BrowserRouter><CatalogProvider><AppLayout /></CatalogProvider></BrowserRouter>;
 }
-
-export default App;

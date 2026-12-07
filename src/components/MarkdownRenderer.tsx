@@ -48,9 +48,10 @@ export function MarkdownRenderer({ html }: MarkdownRendererProps) {
 
       const href = target.getAttribute("href");
       if (!href) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || target.hasAttribute("download") || target.target === "_blank") return;
 
       // Only intercept same-origin relative paths (e.g. /posts/..., /about, ...)
-      if (href.startsWith("/")) {
+      if (/^\/(?:posts\/|archive\/|series(?:\/|$)|about(?:\/|$)|privacy(?:\/|$)|tips(?:\/|$)|resume(?:\/|$))/.test(href) || href === "/") {
         e.preventDefault();
         navigate(href);
       }
@@ -82,6 +83,7 @@ export function MarkdownRenderer({ html }: MarkdownRendererProps) {
       // injected by the build script without them).
       button.setAttribute("aria-label", "Copy code to clipboard");
       button.setAttribute("aria-live", "polite");
+      button.removeAttribute("onclick");
 
       if (button.dataset.copyBound === "true") return;
       button.dataset.copyBound = "true";

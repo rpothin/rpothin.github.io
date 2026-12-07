@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { getSiteUrl } from "./site-url";
+import { readSeries } from "./series";
+import type { PostMeta } from "../src/types";
 
 interface Post {
   slug: string;
@@ -13,7 +15,9 @@ interface Post {
 
 const dist = path.resolve("dist");
 const siteUrl = getSiteUrl();
-const posts: Post[] = JSON.parse(fs.readFileSync(path.join(dist, "posts-meta.json"), "utf-8"));
+const posts: (Post & PostMeta)[] = JSON.parse(fs.readFileSync(path.join(dist, "posts-meta.json"), "utf-8"));
+const series = readSeries(posts);
+assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dist, "series.json"), "utf-8")), series);
 const sitemap = fs.readFileSync(path.join(dist, "sitemap.xml"), "utf-8");
 const imageUrl = new URL(`${siteUrl}/github-avatar.png`);
 assert(["http:", "https:"].includes(imageUrl.protocol), "Social image URL must be absolute HTTP(S)");
@@ -35,8 +39,12 @@ const pageMetadata = new Map<string, { title: string; description: string }>([
     `/posts/${encodeURIComponent(post.slug)}/`,
     { title: `${post.title} | ${siteTitle}`, description: post.description },
   ]),
+  ["/series/", { title: `Series | ${siteTitle}`, description: "Connected articles with a clear starting point and a curated reading order." }],
+  ...series.map((item): [string, { title: string; description: string }] => [
+    `/series/${item.slug}/`, { title: `${item.title} | ${siteTitle}`, description: item.description },
+  ]),
 ]);
-const urls = ["/", "/about/", "/privacy/", "/tips/", "/resume/", ...posts.map((post) => `/posts/${encodeURIComponent(post.slug)}/`)];
+const urls = ["/", "/about/", "/privacy/", "/tips/", "/resume/", "/series/", ...series.map((item) => `/series/${item.slug}/`), ...posts.map((post) => `/posts/${encodeURIComponent(post.slug)}/`)];
 const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
 assert.deepEqual(locations, urls.map((url) => escapeHtml(`${siteUrl}${url}`)));
 assert.equal(new Set(locations).size, locations.length, "Duplicate sitemap URL");
@@ -65,6 +73,9 @@ for (const post of posts) {
   assert(html.includes(`name="description" content="${escapeHtml(post.description)}"`), `Missing description: ${post.slug}`);
   assert(html.includes(`<time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time>`), `Missing date: ${post.slug}`);
   assert(html.includes(fragment), `Missing article body: ${post.slug}`);
+  for (const match of fragment.matchAll(/onclick='([^']*)'/g)) {
+    assert.doesNotThrow(() => new Function(match[1]), `Invalid static code-copy handler: ${post.slug}`);
+  }
   const title = `${post.title} | Raphael Pothin - Developer Blog`;
   const url = `${siteUrl}/posts/${encodeURIComponent(post.slug)}/`;
   for (const [attribute, name, value] of [
@@ -77,6 +88,14 @@ for (const post of posts) {
     ["name", "twitter:description", post.description],
   ]) {
     assert(html.includes(`${attribute}="${name}" content="${escapeHtml(value)}"`), `Incorrect ${name}: ${post.slug}`);
+  }
+
+  for (const item of series) {
+    const html = fs.readFileSync(path.join(dist, "series", item.slug, "index.html"), "utf-8");
+    const links = [...html.matchAll(/<a href="\/posts\/([^"]+)\/">/g)].map((match) => match[1]);
+    assert.deepEqual(links, item.posts, `Incorrect series reading order: ${item.slug}`);
+    assert(html.includes(`property="og:url" content="${escapeHtml(`${siteUrl}/series/${item.slug}/`)}"`));
+    assert(html.includes(`name="twitter:description" content="${escapeHtml(item.description)}"`));
   }
   assert(html.includes(`property="og:image" content="${escapeHtml(imageUrl.href)}"`), `Missing Open Graph image: ${post.slug}`);
   assert(html.includes(`name="twitter:image" content="${escapeHtml(imageUrl.href)}"`), `Missing X image: ${post.slug}`);

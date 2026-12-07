@@ -1,47 +1,40 @@
 ---
-title: Navigation Tips
+title: Reading Guide
+description: Find articles, explore ordered series, and keep documents open during your visit.
 ---
 
-# Navigation Tips
+# Reading Guide
 
-This site is designed to look and feel like **VS Code** — because, as software engineers, we spend most of our time in editors and terminals.
+This is a personal developer blog with a reading experience inspired by the GitHub Copilot App. The navigation keeps articles and related series close at hand, without turning reading into an editor or a chat.
 
-Here's how to find your way around.
+## Find an article
 
-## Explorer sidebar
+The [article library](/) searches titles, descriptions, topics, and article text. Choose a topic or a sort order to narrow the list. **Clear** resets all filters. Search supports Lunr query syntax as well as simple keywords.
 
-Click the **folder icon** in the activity bar (the narrow strip on the far left) to toggle the Explorer sidebar. It shows a single collapsible section:
+Topic and sort changes are reflected in the URL, so you can share a filtered library or return to it using your browser history.
 
-- **POSTS** — all blog posts, newest first. Posts originally published on another platform include a note at the top with a link to the original.
+## Explore a series
 
-Click any title to open it as a tab, just like opening a file in your editor.
+[Series](/series) group connected articles in an explicit reading order. Each overview has its own shareable link, a starting point, and an ordered list. Articles in a series link back to the overview and to their previous and next installments.
 
-## Search
+## Open documents
 
-Click the **magnifying glass icon** in the activity bar to open the Search panel. Type a keyword and results will appear instantly — the index covers all posts and pages.
+Every page you visit appears in the open-document navigation above the reading area. Select its title to return to it, or use its **Close** button to remove it. Closing the current document takes you to a neighboring document, or the article library if none remain.
 
-## Tabs
+Open documents last only for this visit. Reloading does not restore the list, but it always opens the article or page in the address bar. Normal browser links, Back, Forward, and direct article links work independently of the document list.
 
-Every page you visit opens in a tab in the tab bar. You can:
+## Small screens and themes
 
-- **Click a tab** to switch between open pages
-- **Close a tab** with the × button or by middle-clicking it
-- **Right-click a tab** for more options (Close Others, Close All)
-- **Navigate between tabs** using arrow keys when a tab is focused
+On a small screen, **Menu** shows or hides the navigation above the reading area. The theme button switches between light and dark; your theme preference is saved in your browser.
 
-## Dark / Light theme
+## Keyboard and reading tools
 
-Click the **sun/moon icon** at the bottom of the activity bar to switch between dark and light themes. Your preference is saved in your browser.
+- **Tab** moves between links, filters, and close buttons. The first Tab reveals **Skip to content**.
+- The document strip is ordinary navigation, not an editor tab widget.
+- Code blocks have a **Copy** button. Images retain their descriptions and responsive sizing.
+- Articles with audio offer a player. Discussion links open GitHub Discussions in a new browser tab.
+- Your browser's Print command produces a reading-focused view without the navigation.
 
-## RSS feed
+## RSS
 
-Want to know when new posts are published? Subscribe to the [RSS feed](/rss.xml) in your favorite reader.
-
-## Keyboard navigation
-
-The site supports full keyboard navigation:
-
-- **Tab** moves focus through interactive elements
-- **Skip to content** link appears on first Tab press to jump past the sidebar
-- **Arrow keys** navigate tabs in the tab bar
-- **Escape** closes context menus
+Subscribe to the [RSS feed](/rss.xml) for new original posts. Historical migrated articles remain available in the library without being republished in the feed.

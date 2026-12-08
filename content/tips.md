@@ -9,9 +9,9 @@ This is a personal developer blog inside a workspace inspired by the GitHub Copi
 
 ## Find an article
 
-[Home](/home) offers starting points, article series, and the latest posts. Reading Guide, Resume, About, Privacy, and RSS are available in the sidebar's top navigation.
+[Home](/home) offers starting points, article series, and the latest posts. Reading Guide, About, Privacy, and RSS are available in the sidebar's top navigation. Find the resume through [About](/about).
 
-Under **Sessions**, select **Posts** to open the [Library](/). The adjacent arrow independently expands or collapses the list of all posts without navigating. Series appear only under **Projects**, not as duplicate post collections.
+Select **Sessions** or **Posts** to open the [Library](/). The arrow beside Posts independently expands or collapses the list without navigating. Select **Projects** to see all series, or select an individual project to open its Overview.
 
 The Library searches titles, descriptions, topics, and article text. Choose a series, topic, pinned filter, or sort order to narrow the list. Expand **Posts** to see the results, or **Details** to read a post's description. **Clear** resets all filters. Search supports Lunr query syntax as well as simple keywords.
 
@@ -23,11 +23,11 @@ Topic and sort changes are reflected in the URL, so you can share a filtered lib
 
 ## Open documents
 
-**Overview** and **Library** are fixed workspace surfaces. Articles and supporting Markdown pages open beside them as document tabs. Select a title to return to it, or use its **Close** button to remove it. Closing the current document takes you to a neighboring document, or its project Overview if none remain. Standalone posts return to Library.
+An individual project's **Overview** is a nonclosable surface while that project or one of its articles is selected. Library, articles, and supporting Markdown pages open as closable canvases. Library stays open when you navigate elsewhere, retaining its last filters, until you close it. Closing the current canvas takes you to a neighboring canvas; closing the last returns to the selected project's Overview, or Home if there is no selected project. Closing an inactive canvas does not navigate away.
 
 Open documents last only for this visit. Reloading does not restore the list, but it always opens the article or page in the address bar. Normal browser links, Back, Forward, and direct article links work independently of the document list.
 
-Direct article links infer a project only when the post belongs to exactly one series. Standalone posts and posts in multiple series use a neutral workspace rather than choosing a project arbitrarily.
+Direct article links open without a selected project. Navigating away from a project or its articles clears the project context. Browser Back or Forward can reopen a URL even if its canvas was previously closed.
 
 ## Pin a post
 

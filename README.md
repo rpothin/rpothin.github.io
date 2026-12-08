@@ -5,7 +5,7 @@ A personal developer blog with a GitHub Copilot App-inspired reading experience,
 ## Features
 
 - **Copilot App-like workspace** – Home starting points, Projects (series), Pinned posts for this visit, and one Posts collection under Sessions
-- **Read-only Markdown canvases** – Fixed Overview/Library surfaces alongside transient article document tabs
+- **Read-only Markdown canvases** – A selected Project's fixed Overview alongside closable Library and document canvases
 - **Ordered series** – Shareable overviews and static pages from a validated manifest
 - **Dark / Light theme** – Toggle with localStorage persistence
 - **Accessible by default** – Skip link, ARIA landmarks, keyboard navigation, focus management, screen-reader live regions
@@ -84,10 +84,12 @@ The Library at `/` presents all actual posts in one compact Sessions-style table
 with real publication dates, topics, details, and pinning. `/home/` offers useful
 starting points without a chat or composer. The Posts collection row opens the
 Library; its separate arrow expands or collapses the sidebar list.
-Pins also last only for the current visit. Series are Projects: their Overview
-is a fixed workspace surface, not a closable document. A direct post link infers
-project context only when it has exactly one series membership; standalone and
-multi-series posts use the neutral workspace. No agent activity or editor
+Pins also last only for the current visit. Selecting a Project opens its fixed
+Overview; articles opened from that Project retain its Overview. Direct article
+links and unrelated pages use a neutral workspace. Library remains open across
+navigation until closed, preserving its last filter URL. Closing the active last
+canvas returns to the selected Overview if present, or Home. Browser history can
+reopen a previously closed URL. No agent activity or editor
 controls are simulated. Supporting Markdown documents and article canvases use
 the available workspace width, with responsive padding and contained code overflow.
 

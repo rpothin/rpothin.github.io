@@ -12,10 +12,9 @@ import { useCatalog } from "./hooks/useCatalog";
 import { CatalogProvider } from "./components/CatalogProvider";
 import { useTheme } from "./hooks/useTheme";
 import { Icon, SeriesIcon } from "./components/Icon";
-import { projectForRoute } from "./workspace";
+import { closeCanvas, projectForRoute, updateLibrary } from "./workspace";
+import type { DocumentLink } from "./workspace";
 import "./App.css";
-
-interface DocumentLink { path: string; title: string }
 
 function ArchiveRedirect() {
   const { "*": archivePath } = useParams();
@@ -28,15 +27,24 @@ function AppLayout() {
   const { posts, series } = useCatalog();
   const location = useLocation();
   const navigate = useNavigate();
+  const route = location.pathname.replace(/\/+$/, "") || "/";
   const mainRef = useRef<HTMLElement>(null);
   const searchRequested = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [postsExpanded, setPostsExpanded] = useState(true);
-  const [documents, setDocuments] = useState<DocumentLink[]>([]);
+  const [documents, setDocuments] = useState<DocumentLink[]>(() => location.pathname.replace(/\/+$/, "") === "" ? [{ path: "/", title: "Library", search: location.search }] : []);
+  const [selectedProject, setSelectedProject] = useState<string | undefined>(() => /^\/series\/([^/]+)$/.exec(route)?.[1]);
+  const [previousRoute, setPreviousRoute] = useState(route);
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
-  const route = location.pathname.replace(/\/+$/, "") || "/";
-  const project = projectForRoute(route, series);
+  let projectSlug = selectedProject;
+  if (route !== previousRoute) {
+    projectSlug = /^\/series\/([^/]+)$/.exec(route)?.[1]
+      || (projectForRoute(route, series, selectedProject) ? selectedProject : undefined);
+    setPreviousRoute(route);
+    setSelectedProject(projectSlug);
+  }
+  const project = projectForRoute(route, series, projectSlug);
   const togglePin = useCallback((slug: string) => {
     setPinned((previous) => {
       const next = new Set(previous);
@@ -75,8 +83,12 @@ function AppLayout() {
     mainRef.current?.scrollTo(0, 0);
   }, [location.pathname]);
 
-  const handleMeta = useCallback((meta: { title: string; path: string; readingTime: number }) => {
-    if (!meta.path || meta.path === "series" || meta.path.startsWith("series/")) return;
+  const handleMeta = useCallback((meta: { title: string; path: string; readingTime: number; search?: string }) => {
+    if (!meta.path) {
+      setDocuments((previous) => updateLibrary(previous, meta.search || ""));
+      return;
+    }
+    if (meta.path === "series" || meta.path.startsWith("series/")) return;
     const path = meta.path ? `/${meta.path}` : "/";
     setDocuments((previous) => {
       const existing = previous.find((doc) => doc.path === path);
@@ -88,12 +100,13 @@ function AppLayout() {
   }, []);
 
   function closeDocument(path: string) {
-    const index = documents.findIndex((doc) => doc.path === path);
-    const remaining = documents.filter((doc) => doc.path !== path);
-    const next = remaining[Math.min(index, remaining.length - 1)];
+    const { remaining, next, destination } = closeCanvas(documents, path, project?.slug);
     setDocuments(remaining);
-    if (route === path) navigate(next?.path || (project ? `/series/${project.slug}` : "/"));
-    else requestAnimationFrame(() => document.getElementById(next ? `document-${encodeURIComponent(next.path)}` : "surface-library")?.focus());
+    if (route === path) navigate(destination);
+    else requestAnimationFrame(() => {
+      const target = next ? document.getElementById(`document-${encodeURIComponent(next.path)}`) : document.getElementById("surface-overview");
+      (target || mainRef.current)?.focus();
+    });
   }
 
   function openSearch() {
@@ -120,12 +133,11 @@ function AppLayout() {
           <nav className="primary-navigation" aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
             <NavLink to="/home"><Icon name="home" /> Home</NavLink>
             <NavLink to="/tips"><Icon name="info" /> Reading guide</NavLink>
-            <NavLink to="/resume"><Icon name="file" /> Resume</NavLink>
             <NavLink to="/about"><Icon name="person" /> About</NavLink>
             <NavLink to="/privacy"><Icon name="shield" /> Privacy</NavLink>
             <a href="/rss.xml"><Icon name="rss" /> RSS</a>
           </nav>
-          <h2 className="sidebar-label">Projects <span>Series</span></h2>
+          <h2 className="sidebar-label"><Link to="/series" onClick={() => setMenuOpen(false)}>Projects</Link><span>Series</span></h2>
           <nav aria-label="Projects" onClick={() => setMenuOpen(false)}>
             {series.map((item) => <Link key={item.slug} to={`/series/${item.slug}`} aria-current={project?.slug === item.slug ? "true" : undefined} className={project?.slug === item.slug ? "selected-project" : ""}><SeriesIcon slug={item.slug} /><span>{item.title}</span></Link>)}
           </nav>
@@ -134,7 +146,7 @@ function AppLayout() {
             {posts.filter((post) => pinned.has(post.slug)).map((post) => <NavLink key={post.slug} to={`/posts/${post.slug}`}><Icon name="pin" /><span>{post.title}</span></NavLink>)}
           </nav>
           {pinned.size === 0 && <p className="sidebar-empty">Pin a post to keep it here.</p>}
-          <h2 className="sidebar-label">Sessions</h2>
+          <h2 className="sidebar-label"><Link to="/" onClick={() => setMenuOpen(false)}>Sessions</Link></h2>
           <nav aria-label="Post collections" onClick={(event) => { if (event.target instanceof Element && event.target.closest("a")) setMenuOpen(false); }}>
             <div className="sidebar-group">
               <div className="collection-row">
@@ -157,16 +169,15 @@ function AppLayout() {
       <div className="reader-workspace">
         <div className="workspace-tabs">
           {!sidebarVisible && <button className="icon-button show-sidebar" type="button" aria-label="Show sidebar" onClick={() => setSidebarVisible(true)}><Icon name="panel" /></button>}
-          <nav className="surface-nav" aria-label="Workspace surfaces">
-            <Link id="surface-overview" to={project ? `/series/${project.slug}` : "/series"} aria-current={route.startsWith("/series") ? "page" : undefined}><Icon name={project ? "overview" : "project"} />{project ? "Overview" : "Projects"}</Link>
-            <Link id="surface-library" to="/" aria-current={route === "/" ? "page" : undefined}><Icon name="book" />Library</Link>
-          </nav>
-          <nav className="document-nav" aria-label="Open documents for this visit">
+          {project && <nav className="surface-nav" aria-label="Workspace surfaces">
+            <Link id="surface-overview" to={`/series/${project.slug}`} aria-current={route === `/series/${project.slug}` ? "page" : undefined}><Icon name="overview" />Overview</Link>
+          </nav>}
+          {documents.length > 0 && <nav className="document-nav" aria-label="Open documents for this visit">
           {documents.map((doc) => <div className={`document-link ${doc.path === route ? "is-current" : ""}`} key={doc.path}>
-            <Link id={`document-${encodeURIComponent(doc.path)}`} to={doc.path} title={doc.title} aria-current={doc.path === route ? "page" : undefined}><Icon name="file" /><span>{doc.title}</span></Link>
+            <Link id={`document-${encodeURIComponent(doc.path)}`} to={`${doc.path}${doc.search || ""}`} title={doc.title} aria-current={doc.path === route ? "page" : undefined}><Icon name={doc.path === "/" ? "book" : "file"} /><span>{doc.title}</span></Link>
             <button type="button" className="icon-button" onClick={() => closeDocument(doc.path)} aria-label={`Close ${doc.title}`}><Icon name="close" /></button>
           </div>)}
-          </nav>
+          </nav>}
         </div>
         <main id="main-content" ref={mainRef} tabIndex={-1} className="reader-content">
           <Routes>

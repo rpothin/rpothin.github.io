@@ -11,12 +11,13 @@ are hidden from assistive technology.
 Open documents are **semantic links**, not an ARIA tab widget. Each link remains
 a normal browser link, and the current document has `aria-current="page"`.
 Separate named buttons close documents. Closing the active document navigates
-to an adjacent one; closing the last returns to its project Overview, or Library
-for a standalone post. Closing an inactive
+to an adjacent one; closing the last returns to the selected project Overview,
+or Home without a selected project. Closing an inactive
 document moves focus to a remaining document link. Nothing is stored for
-document restoration across reloads. Overview and Library are separate fixed
-navigation surfaces without close buttons. Direct article routes select a project
-only for unambiguous series membership.
+document restoration across reloads. The selected project's Overview is a
+nonclosable surface; Library is a closable document that survives route changes
+until closed and preserves its last filter query. Direct article routes start
+without a selected project. Browser history can reopen a closed route.
 
 At narrow widths, Menu exposes an inline navigation region using
 `aria-expanded` and `aria-controls`. It is not a modal, so no focus trap is
@@ -40,7 +41,9 @@ Series, pinned, topic and sort changes participate in browser history; typing up
 current URL without adding a history entry for each character.
 
 Home provides real links to the Library, Projects, author page and recent posts,
-without chat controls. Supporting pages and RSS appear in top sidebar navigation.
+without chat controls. Reading Guide, About, Privacy and RSS appear in top sidebar
+navigation; About links to the still-accessible Resume. Projects and Sessions
+headings are links to the project list and Library.
 The Sessions-style Library uses a semantic table with column headers, one Posts
 group, and a named expand/collapse button controlling its row group. Descriptions
 are available in native Details disclosures. Publication dates move into the

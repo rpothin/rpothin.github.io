@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { useCatalog } from "../hooks/useCatalog";
 import { useSearch } from "../hooks/useSearch";
 import { Icon } from "../components/Icon";
 
 interface HomePageProps {
-  onMeta: (meta: { title: string; path: string; readingTime: number }) => void;
+  onMeta: (meta: { title: string; path: string; readingTime: number; search?: string }) => void;
   pinned: ReadonlySet<string>;
   onTogglePin: (slug: string) => void;
 }
@@ -13,6 +13,7 @@ interface HomePageProps {
 export function HomePage({ onMeta, pinned, onTogglePin }: HomePageProps) {
   const { posts, series, loading, error } = useCatalog();
   const [params, setParams] = useSearchParams();
+  const { search } = useLocation();
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const query = params.get("q") || "";
   const { results, isLoading, error: searchError } = useSearch(query);
@@ -20,7 +21,7 @@ export function HomePage({ onMeta, pinned, onTogglePin }: HomePageProps) {
   const projectSlug = params.get("series") || "";
   const onlyPinned = params.get("pinned") === "true";
   const order = params.get("sort") || "newest";
-  useEffect(() => { onMeta({ title: "Sessions", path: "", readingTime: 0 }); }, [onMeta]);
+  useEffect(() => { onMeta({ title: "Sessions", path: "", readingTime: 0, search }); }, [onMeta, search]);
   const matching = new Set(results.map((result) => result.ref));
   const selectedProject = series.find((item) => item.slug === projectSlug);
   const visible = posts.filter((post) => (!tag || post.tags.includes(tag)) &&

@@ -135,7 +135,7 @@ function AppLayout() {
             <NavLink to="/tips"><Icon name="info" /> Reading guide</NavLink>
             <NavLink to="/about"><Icon name="person" /> About</NavLink>
             <NavLink to="/privacy"><Icon name="shield" /> Privacy</NavLink>
-            <a href="/rss.xml"><Icon name="rss" /> RSS</a>
+            <a href="/rss.xml" target="_blank" rel="noopener noreferrer"><Icon name="rss" /> RSS<span className="sr-only"> (opens in new tab)</span></a>
           </nav>
           <h2 className="sidebar-label"><Link to="/series" onClick={() => setMenuOpen(false)}>Projects</Link><span>Series</span></h2>
           <nav aria-label="Projects" onClick={() => setMenuOpen(false)}>

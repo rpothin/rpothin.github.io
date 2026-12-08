@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { useCatalog } from "../hooks/useCatalog";
 import { Icon, SeriesIcon } from "../components/Icon";
+import { seriesMetadata } from "../seriesMetadata";
 
 export function SeriesPage({ onMeta }: { onMeta: (meta: { title: string; path: string; readingTime: number }) => void }) {
   const { slug } = useParams();
@@ -13,10 +14,17 @@ export function SeriesPage({ onMeta }: { onMeta: (meta: { title: string; path: s
   if (error) return <div className="library-page" role="alert">{error}</div>;
   if (loading) return <div className="library-page" role="status">Loading projects…</div>;
   if (slug && !item) return <div className="library-page"><h1>Series not found</h1><Link to="/series">Browse projects</Link></div>;
+  const metadata = item ? seriesMetadata(item, posts) : undefined;
   return (
     <div className="project-surface">
       {item ? <>
-        <header className="project-heading"><h1>{item.title}</h1><p>{item.description}</p></header>
+        <header className="project-heading"><h1>{item.title}</h1><p>{item.description}</p>
+          {metadata && <dl className="project-metadata">
+            <div><dt>Articles</dt><dd>{metadata.count}</dd></div>
+            {metadata.latestPublication && <div><dt>Latest publication</dt><dd><time dateTime={metadata.latestPublication}>{metadata.latestPublication}</time></dd></div>}
+            {metadata.commonTopics.length > 0 && <div><dt>Common topics</dt><dd>{metadata.commonTopics.map((topic) => <Link key={topic} to={`/?tag=${encodeURIComponent(topic)}`}>{topic.replaceAll("-", " ")}</Link>)}</dd></div>}
+          </dl>}
+        </header>
         <details className="overview-group" open>
           <summary><Icon name="chevron" className="disclosure-icon" /><span>Articles</span><small>{item.posts.length}</small></summary>
           <ol className="overview-posts">{item.posts.map((postSlug, index) => {

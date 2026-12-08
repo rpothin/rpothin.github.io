@@ -5,6 +5,7 @@ import matter from "gray-matter";
 import { getSiteUrl } from "./site-url";
 import { readSeries } from "./series";
 import type { PostMeta } from "../src/types";
+import { seriesMetadata } from "../src/seriesMetadata";
 
 interface Post {
   slug: string;
@@ -46,6 +47,8 @@ const pageMetadata = new Map<string, { title: string; description: string }>([
   ]),
 ]);
 const urls = ["/", "/home/", "/about/", "/privacy/", "/tips/", "/resume/", "/series/", ...series.map((item) => `/series/${item.slug}/`), ...posts.map((post) => `/posts/${encodeURIComponent(post.slug)}/`)];
+const aboutHtml = fs.readFileSync(path.join(dist, "about", "index.html"), "utf-8");
+assert(aboutHtml.includes('<a class="resume-button" href="/resume">View my resume</a>'), "Missing static Resume link");
 const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
 assert.deepEqual(locations, urls.map((url) => escapeHtml(`${siteUrl}${url}`)));
 assert.equal(new Set(locations).size, locations.length, "Duplicate sitemap URL");
@@ -93,8 +96,12 @@ for (const post of posts) {
 
   for (const item of series) {
     const html = fs.readFileSync(path.join(dist, "series", item.slug, "index.html"), "utf-8");
+    const metadata = seriesMetadata(item, posts);
     const links = [...html.matchAll(/<a href="\/posts\/([^"]+)\/">/g)].map((match) => match[1]);
     assert.deepEqual(links, item.posts, `Incorrect series reading order: ${item.slug}`);
+    assert(html.includes(`<dt>Articles</dt><dd>${metadata.count}</dd>`), `Incorrect article count: ${item.slug}`);
+    if (metadata.latestPublication) assert(html.includes(`<dt>Latest publication</dt><dd><time datetime="${metadata.latestPublication}">${metadata.latestPublication}</time></dd>`), `Incorrect latest publication: ${item.slug}`);
+    for (const topic of metadata.commonTopics) assert(html.includes(`href="/?tag=${encodeURIComponent(topic)}">${escapeHtml(topic.replaceAll("-", " "))}</a>`), `Missing common topic: ${item.slug}`);
     assert(html.includes(`property="og:url" content="${escapeHtml(`${siteUrl}/series/${item.slug}/`)}"`));
     assert(html.includes(`name="twitter:description" content="${escapeHtml(item.description)}"`));
   }

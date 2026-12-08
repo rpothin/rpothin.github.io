@@ -68,11 +68,11 @@ If you'd like to chat about **Power Platform governance**, **AI native software 
 
 Looking for a quick overview of my background?
 
-<a class="resume-button" href="/resume">View my resume</a>
-
 <p align="center">
     <a href="https://github.com/rpothin" alt="GitHub Badge" style="display:inline-block; margin:0 8px;">
         <img src="https://img.shields.io/badge/GitHub-%23121011.svg?logo=github&logoColor=white" /></a>
     <a href="https://www.linkedin.com/in/raphael-pothin-642bb657/?locale=en_US" alt="LinkedIn Badge" style="display:inline-block; margin:0 8px;">
         <img src="https://custom-icon-badges.demolab.com/badge/LinkedIn-0A66C2?logo=linkedin-white&logoColor=fff" /></a>
 </p>
+
+<p align="center"><a class="resume-button" href="/resume">View my resume</a></p>

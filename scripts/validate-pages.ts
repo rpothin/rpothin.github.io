@@ -49,6 +49,7 @@ const pageMetadata = new Map<string, { title: string; description: string }>([
 const urls = ["/", "/home/", "/about/", "/privacy/", "/tips/", "/resume/", "/series/", ...series.map((item) => `/series/${item.slug}/`), ...posts.map((post) => `/posts/${encodeURIComponent(post.slug)}/`)];
 const aboutHtml = fs.readFileSync(path.join(dist, "about", "index.html"), "utf-8");
 assert(aboutHtml.includes('<a class="resume-button" href="/resume">View my resume</a>'), "Missing static Resume link");
+assert(aboutHtml.indexOf("linkedin.com/in/raphael-pothin") < aboutHtml.indexOf('<p align="center"><a class="resume-button"'), "Resume must follow the social links on a centered row");
 const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
 assert.deepEqual(locations, urls.map((url) => escapeHtml(`${siteUrl}${url}`)));
 assert.equal(new Set(locations).size, locations.length, "Duplicate sitemap URL");

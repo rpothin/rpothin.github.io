@@ -99,8 +99,8 @@ The production build generates HTML pages with article content and metadata for
 each published post, plus a `/sitemap.xml` covering posts and the main pages.
 The sitemap aids discovery but does not guarantee indexing. Set `SITE_URL` to
 the public site origin when building; it also controls canonical links and RSS.
-Migrated posts have self-canonical pages in the sitemap, but are intentionally
-excluded from the RSS feed to avoid republishing historical material.
+Migrated posts have self-canonical pages in the sitemap. Their provenance does
+not determine RSS eligibility.
 
 ## RSS Feed
 
@@ -108,7 +108,16 @@ This blog publishes an **RSS 2.0** feed at:
 
 - `/rss.xml`
 
-The feed is generated during the content build step (`scripts/build-content.ts`) and includes up to the **20 most recent original posts** (excluding migrated posts), using the post frontmatter `description` as the item summary.
+The feed is generated during the content build step (`scripts/build-content.ts`)
+and includes all published posts by default, including migrated posts, in
+publication-date order. Items link to the local article and use the frontmatter
+`description` as their summary. Set `includeInRss: false` in a post's
+frontmatter only for a genuine rights or editorial exclusion; omit it otherwise.
+Provenance fields remain independent of feed inclusion and canonical choices.
+
+> [!NOTE]
+> When this expanded feed is first deployed, subscribers may discover the
+> 31 older migrated posts as a one-time historical backfill.
 
 ### Canonical URLs
 

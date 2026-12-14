@@ -525,6 +525,7 @@ tags: [lowercase-kebab-case, tag-two, tag-three]
 description: "A 1-2 sentence synthesis of the post (not a copy of the opening paragraph)"
 originalUrl: "https://medium.com/..." # optional — only for migrated posts
 originalPlatform: "Medium" # optional — only for migrated posts
+includeInRss: false # optional — only for a rights or editorial exclusion
 ---
 ```
 
@@ -534,6 +535,7 @@ originalPlatform: "Medium" # optional — only for migrated posts
 - `description` _(string)_ — 1-2 sentences. Used in RSS feed and metadata. Must be a genuine summary.
 - `originalUrl` _(string)_ — Optional. Original URL for posts migrated from another platform.
 - `originalPlatform` _(string)_ — Optional. Name of origin platform (for example, `Medium`) for migrated posts.
+- `includeInRss` _(boolean)_ — Optional. Posts appear in RSS by default; set to `false` only for a rights or editorial exclusion. It does not change provenance or canonical URLs.
 
 Do **not** add additional fields like `draft` or `archived`.
 

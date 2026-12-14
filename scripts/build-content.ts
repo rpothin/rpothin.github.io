@@ -8,6 +8,7 @@ import { createOnigurumaEngine } from "shiki/engine/oniguruma";
 import lunr from "lunr";
 import { getSiteUrl } from "./site-url";
 import { readSeries } from "./series";
+import { buildRss, readRssPreference } from "./rss";
 
 const CONTENT_DIR = path.resolve("content");
 const PUBLIC_DIR = path.resolve("public");
@@ -15,7 +16,6 @@ const OUTPUT_CONTENT_DIR = path.join(PUBLIC_DIR, "content");
 const LEGACY_ARCHIVE_META_PATH = path.join(PUBLIC_DIR, "archive-meta.json");
 
 const RSS_OUTPUT_PATH = path.join(PUBLIC_DIR, "rss.xml");
-const RSS_ITEM_LIMIT = 20;
 
 interface TreeNode {
   name: string;
@@ -33,6 +33,7 @@ interface PostMeta {
   audioUrl?: string;
   originalUrl?: string;
   originalPlatform?: string;
+  includeInRss?: boolean;
 }
 
 interface DocEntry {
@@ -48,32 +49,6 @@ function stripHtml(html: string): string {
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-function xmlEscape(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
-function toRssPubDate(yyyyMmDd: string): string | null {
-  const value = (yyyyMmDd || "").trim();
-  if (!value) return null;
-  const d = new Date(`${value}T00:00:00.000Z`);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toUTCString();
-}
-
-function truncateText(text: string, maxLen: number): string {
-  const t = (text || "").replace(/\s+/g, " ").trim();
-  if (t.length <= maxLen) return t;
-  const slice = t.slice(0, Math.max(0, maxLen - 1));
-  const lastSpace = slice.lastIndexOf(" ");
-  const cut = lastSpace > 40 ? slice.slice(0, lastSpace) : slice;
-  return `${cut}…`;
 }
 
 function processGithubAlerts(html: string): string {
@@ -316,6 +291,10 @@ async function main() {
       if (frontmatter.originalPlatform) {
         postMeta.originalPlatform = frontmatter.originalPlatform as string;
       }
+      const includeInRss = readRssPreference(frontmatter.includeInRss, postSlug);
+      if (includeInRss !== undefined) {
+        postMeta.includeInRss = includeInRss;
+      }
       postsMeta.push(postMeta);
     }
 
@@ -332,63 +311,8 @@ async function main() {
   // Sort posts by date descending
   postsMeta.sort((a, b) => b.date.localeCompare(a.date));
 
-  // Generate RSS feed (original posts only — exclude migrated posts that have originalUrl)
-  const rssPostsMeta = postsMeta.filter((p) => !p.originalUrl);
-
-  // Generate RSS feed (posts only)
-  const channelTitle = "Raphael Pothin - Developer Blog";
-  const channelLink = `${siteUrl}/`;
-  const channelDescription =
-    "Raphael Pothin's developer blog about Power Platform, GitHub, and open source";
-  const lastBuildDate = new Date().toUTCString();
-
-  const rssItemsXml = rssPostsMeta
-    .slice(0, RSS_ITEM_LIMIT)
-    .map((post) => {
-      const postUrl = `${siteUrl}/posts/${encodeURIComponent(post.slug)}/`;
-      const pubDate = toRssPubDate(post.date);
-      const plainText = postPlainTextBySlug.get(post.slug) || "";
-      const summarySource =
-        post.description && post.description.trim().length > 0
-          ? post.description
-          : truncateText(plainText, 240);
-
-      const categories = (post.tags || [])
-        .filter((t) => typeof t === "string" && t.trim().length > 0)
-        .map((t) => `      <category>${xmlEscape(t.trim())}</category>`)
-        .join("\n");
-
-      return [
-        "    <item>",
-        `      <title>${xmlEscape(post.title || post.slug)}</title>`,
-        `      <link>${xmlEscape(postUrl)}</link>`,
-        `      <guid isPermaLink="true">${xmlEscape(postUrl.slice(0, -1))}</guid>`,
-        pubDate ? `      <pubDate>${xmlEscape(pubDate)}</pubDate>` : null,
-        `      <description>${xmlEscape(summarySource)}</description>`,
-        categories || null,
-        "    </item>",
-      ]
-        .filter((line): line is string => Boolean(line))
-        .join("\n");
-    })
-    .join("\n");
-
-  const rssXml = [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<rss version="2.0">',
-    "  <channel>",
-    `    <title>${xmlEscape(channelTitle)}</title>`,
-    `    <link>${xmlEscape(channelLink)}</link>`,
-    `    <description>${xmlEscape(channelDescription)}</description>`,
-    "    <language>en</language>",
-    `    <lastBuildDate>${xmlEscape(lastBuildDate)}</lastBuildDate>`,
-    rssItemsXml,
-    "  </channel>",
-    "</rss>",
-    "",
-  ].join("\n");
-
-  fs.writeFileSync(RSS_OUTPUT_PATH, rssXml, "utf-8");
+  const rss = buildRss(postsMeta, postPlainTextBySlug, siteUrl, new Date().toUTCString());
+  fs.writeFileSync(RSS_OUTPUT_PATH, rss.xml, "utf-8");
 
   // Build file tree
   const fileTree = buildFileTree(markdownFiles);
@@ -442,7 +366,7 @@ async function main() {
   console.log(`✅ Generated posts-meta.json with ${postsMeta.length} posts`);
   console.log(`✅ Generated catalog-data.js for first-paint content`);
   console.log(
-    `✅ Generated rss.xml with ${Math.min(rssPostsMeta.length, RSS_ITEM_LIMIT)} posts`,
+    `✅ Generated rss.xml with ${rss.itemCount} posts`,
   );
 }
 

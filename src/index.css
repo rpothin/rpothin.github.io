@@ -210,7 +210,7 @@ pre {
 .markdown-body blockquote {
   margin: 0.5em 0;
   padding: 0.5em 1em;
-  border-left: 4px solid var(--vscode-statusBar-background);
+  border-left: 2px solid var(--reader-border);
   background: var(--vscode-sideBar-background);
 }
 
@@ -219,8 +219,7 @@ pre {
 .markdown-body .markdown-alert {
   margin: 1em 0;
   padding: 0.75em 1em;
-  border-left: 4px solid;
-  border-radius: 0 4px 4px 0;
+  border-left: 2px solid;
 }
 
 .markdown-body .markdown-alert > :last-child {

@@ -80,13 +80,13 @@ IDs, remain authoritative on reload and browser history navigation. Library
 filters use URL query parameters. The original welcome post is historical
 context, not instructions for the current interface.
 
-The Library at `/` presents all actual posts in one compact Sessions-style table,
-with real publication dates, topics, details, and pinning. `/home/` offers useful
-starting points without a chat or composer. The Posts collection row opens the
-Library; its separate arrow expands or collapses the sidebar list.
+Home at `/` offers useful starting points without a chat or composer. The
+Library at `/library/` presents all actual posts in one compact Sessions-style
+table, with real publication dates, topics, details, and pinning. The Sessions
+section and Library link both open it. The former `/home/` URL redirects to Home.
 Pins also last only for the current visit. Selecting a Project opens its fixed
-Overview; articles opened from that Project retain its Overview. Direct article
-links and unrelated pages use a neutral workspace. Library remains open across
+Overview; articles belonging to a Project also show its Overview on direct
+links. Standalone articles and unrelated pages use a neutral workspace. Library remains open across
 navigation until closed, preserving its last filter URL. Closing the active last
 canvas returns to the selected Overview if present, or Home. Browser history can
 reopen a previously closed URL. No agent activity or editor

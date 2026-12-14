@@ -5,6 +5,7 @@ import { getSiteUrl } from "./site-url";
 import { readSeries } from "./series";
 import type { PostMeta } from "../src/types";
 import { seriesMetadata } from "../src/seriesMetadata";
+import { displayPostTitle } from "../src/workspace";
 
 interface Post {
   slug: string;
@@ -28,6 +29,7 @@ function escapeHtml(value: string): string {
 
 interface Page {
   route: string;
+  canonicalRoute?: string;
   title: string;
   description: string;
   content: string;
@@ -41,8 +43,9 @@ function replaceOnce(html: string, pattern: RegExp, replacement: string, label: 
 }
 
 function renderPage(page: Page): string {
-  const url = `${siteUrl}${page.route}`;
-  const title = page.route === "/" ? page.title : `${page.title} | ${siteTitle}`;
+  const canonicalRoute = page.canonicalRoute ?? page.route;
+  const url = `${siteUrl}${canonicalRoute}`;
+  const title = canonicalRoute === "/" ? page.title : `${page.title} | ${siteTitle}`;
   const tags = [
     `<link data-page-seo rel="canonical" href="${escapeHtml(url)}">`,
     `<meta data-page-seo property="og:type" content="${page.date ? "article" : "website"}">`,
@@ -92,14 +95,14 @@ const pages: Page[] = [
     route: "/",
     title: siteTitle,
     description: siteDescription,
-    content: `<h1>${escapeHtml(siteTitle)}</h1><p>${escapeHtml(siteDescription)}</p><ul>${posts.map((post) =>
-      `<li><a href="/posts/${encodeURIComponent(post.slug)}/">${escapeHtml(post.title)}</a></li>`).join("")}</ul>`,
+    content: `<h1>What will you explore?</h1><p>${escapeHtml(siteDescription)}</p><ul><li><a href="/library/">Browse all posts</a></li><li><a href="/series/">Follow a series</a></li><li><a href="/about/">Meet the author</a></li></ul>`,
   },
   {
-    route: "/home/",
-    title: "Home",
+    route: "/library/",
+    title: "Library",
     description: siteDescription,
-    content: `<h1>What will you explore?</h1><p>${escapeHtml(siteDescription)}</p><ul><li><a href="/">Browse all posts</a></li><li><a href="/series/">Follow a series</a></li><li><a href="/about/">Meet the author</a></li></ul>`,
+    content: `<h1>Library</h1><p>All published posts</p><ul>${posts.map((post) =>
+      `<li><a href="/posts/${encodeURIComponent(post.slug)}/">${escapeHtml(post.title)}</a></li>`).join("")}</ul>`,
   },
   ...["about", "privacy", "tips", "resume"].map((slug) => {
     const source = matter(fs.readFileSync(path.join("content", `${slug}.md`), "utf-8"));
@@ -122,13 +125,15 @@ const pages: Page[] = [
     route: `/series/${item.slug}/`,
     title: item.title,
     description: item.description,
-    content: `<h1>${escapeHtml(item.title)}</h1><p>${escapeHtml(item.description)}</p><dl><div><dt>Articles</dt><dd>${metadata.count}</dd></div>${metadata.latestPublication ? `<div><dt>Latest publication</dt><dd><time datetime="${escapeHtml(metadata.latestPublication)}">${escapeHtml(metadata.latestPublication)}</time></dd></div>` : ""}${metadata.commonTopics.length ? `<div><dt>Common topics</dt><dd>${metadata.commonTopics.map((topic) => `<a href="/?tag=${encodeURIComponent(topic)}">${escapeHtml(topic.replaceAll("-", " "))}</a>`).join(" ")}</dd></div>` : ""}</dl><h2>In this series</h2><ol>${item.posts.map((slug) => {
+    content: `<h1>${escapeHtml(item.title)}</h1><p>${escapeHtml(item.description)}</p><dl><div><dt>Articles</dt><dd>${metadata.count}</dd></div>${metadata.latestPublication ? `<div><dt>Latest publication</dt><dd><time datetime="${escapeHtml(metadata.latestPublication)}">${escapeHtml(metadata.latestPublication)}</time></dd></div>` : ""}${metadata.commonTopics.length ? `<div><dt>Common topics</dt><dd>${metadata.commonTopics.map((topic) => `<a href="/library/?tag=${encodeURIComponent(topic)}">${escapeHtml(topic.replaceAll("-", " "))}</a>`).join(" ")}</dd></div>` : ""}</dl><h2>In this series</h2><ol>${item.posts.map((slug) => {
       const post = posts.find((post) => post.slug === slug)!;
-      return `<li><a href="/posts/${slug}/">${escapeHtml(post.title)}</a><p>${escapeHtml(post.description)}</p></li>`;
+      return `<li><a href="/posts/${slug}/">${escapeHtml(displayPostTitle(post.title, item))}</a><p>${escapeHtml(post.description)}</p></li>`;
     }).join("")}</ol>`,
     };
   }),
   ...posts.map((post) => {
+    const project = series.find((item) => item.posts.includes(post.slug));
+    const displayTitle = displayPostTitle(post.title, project);
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug)) {
       throw new Error(`Invalid post slug: ${post.slug}`);
     }
@@ -140,12 +145,13 @@ const pages: Page[] = [
       title: post.title,
       description: post.description,
       date: post.date,
-      content: `<article><h1>${escapeHtml(post.title)}</h1><time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time>${fs.readFileSync(path.join(dist, "content", "posts", `${post.slug}.html`), "utf-8").replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>\s*/i, "")}</article>`,
+      content: `<article><h1>${escapeHtml(displayTitle)}</h1><time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time>${fs.readFileSync(path.join(dist, "content", "posts", `${post.slug}.html`), "utf-8").replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>\s*/i, "")}</article>`,
     };
   }),
 ];
 
 for (const page of pages) writePage(page);
+writePage({ ...pages[0], route: "/home/", canonicalRoute: "/" });
 const sitemap = [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

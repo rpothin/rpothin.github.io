@@ -407,9 +407,13 @@ async function main() {
   });
 
   // Write output files
+  const seriesCatalog = readSeries(postsMeta);
+  const catalogScript = `window.__BLOG_CATALOG__=${JSON.stringify({ posts: postsMeta, series: seriesCatalog })
+    .replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029")};\n`;
+  fs.writeFileSync(path.join(PUBLIC_DIR, "catalog-data.js"), catalogScript, "utf-8");
   fs.writeFileSync(
     path.join(PUBLIC_DIR, "series.json"),
-    JSON.stringify(readSeries(postsMeta), null, 2),
+    JSON.stringify(seriesCatalog, null, 2),
     "utf-8",
   );
   fs.writeFileSync(
@@ -436,6 +440,7 @@ async function main() {
   console.log(`✅ Generated file-tree.json`);
   console.log(`✅ Generated search-index.json`);
   console.log(`✅ Generated posts-meta.json with ${postsMeta.length} posts`);
+  console.log(`✅ Generated catalog-data.js for first-paint content`);
   console.log(
     `✅ Generated rss.xml with ${Math.min(rssPostsMeta.length, RSS_ITEM_LIMIT)} posts`,
   );

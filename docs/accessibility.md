@@ -3,11 +3,14 @@
 ## Reader navigation
 
 The live shell is implemented in `src/App.tsx` and styled in `src/App.css`.
-It provides named main, project, pinned-post, post-collection, workspace-surface,
+It provides named main, project, pinned-post, Sessions, workspace-surface,
 and open-document navigation landmarks plus one `main` reading
 region. Decorative line icons and the avatar
 are hidden from assistive technology.
 
+Only the Library, articles, and explicit not-found pages use closable
+documents. About, Resume, Reading Guide, and Privacy are tabless supporting
+destinations.
 Open documents are **semantic links**, not an ARIA tab widget. Each link remains
 a normal browser link, and the current document has `aria-current="page"`.
 Separate named buttons close documents. Closing the active document navigates
@@ -16,19 +19,20 @@ or Home without a selected project. Closing an inactive
 document moves focus to a remaining document link. Nothing is stored for
 document restoration across reloads. The selected project's Overview is a
 nonclosable surface; Library is a closable document that survives route changes
-until closed and preserves its last filter query. Direct article routes start
-without a selected project. Browser history can reopen a closed route.
+until closed and preserves its last filter query. Direct article routes derive
+their selected project from series membership. Browser history can reopen a
+closed route.
 
-At narrow widths, Menu exposes an inline navigation region using
-`aria-expanded` and `aria-controls`. It is not a modal, so no focus trap is
-needed. Selecting a page closes the menu and route navigation focuses main.
+At narrow widths, Menu opens a modal navigation drawer with backdrop, close
+button and Escape support. Keyboard focus is contained while it is open and
+returns to Menu when dismissed; route navigation closes it and focuses main.
 
 ## Skip link and focus
 
 The first body element in `index.html` is a skip link to `main-content`.
 Its inline focus handlers expose it without depending on stylesheet loading.
-React focuses main on pathname changes; `tabIndex="-1"` keeps main out of
-the normal Tab sequence. All interactive controls have visible keyboard
+React focuses main on client-side pathname changes, not initial page load;
+`tabIndex="-1"` keeps main out of the normal Tab sequence. All interactive controls have visible keyboard
 focus rings via `:focus-visible`. Links and buttons use native keyboard behavior.
 
 ## Search and series
@@ -43,9 +47,12 @@ current URL without adding a history entry for each character.
 Home provides real links to the Library, Projects, author page and recent posts,
 without chat controls. Reading Guide, About, Privacy and RSS appear in top sidebar
 navigation; About links to the still-accessible Resume. Projects and Sessions
-headings are links to the project list and Library.
-The Sessions-style Library uses a semantic table with column headers, one Posts
-group, and a named expand/collapse button controlling its row group. Descriptions
+are visible sidebar headings; Library is the sole post-collection link.
+Activating the Sessions heading or its Library row opens the Library.
+The Library uses a semantic table with column headers and one Posts group. Topic
+remains visible at laptop widths and appears under the post title on mobile; the
+header is hidden when rows reflow to small-screen cards. Empty results do not
+leave a table header without rows. Descriptions
 are available in native Details disclosures. Publication dates move into the
 name cell on narrow screens; full article names remain accessible even when
 desktop styling truncates them.
@@ -54,9 +61,8 @@ Pin buttons expose their state through `aria-pressed`. Pins exist only in page
 memory for this visit; no storage or server synchronization is implied.
 
 Project Overviews use ordered lists and ordinary article links inside a native
-Articles disclosure. Under Sessions, a single Posts collection links directly to
-Library. Its adjacent named expand/collapse button has `aria-expanded` and
-`aria-controls`; collapsing never navigates. Different Project icon shapes and
+Articles disclosure. Under Sessions, one clearly named Library link replaces
+the long duplicate post tree. Different Project icon shapes and
 colors supplement visible series titles rather than replacing them. The manifest
 validator rejects missing, duplicate, unpublished, or incorrectly tagged
 members. The static HTML contains the same reading order for non-JavaScript
@@ -76,23 +82,29 @@ Discussion links remain accessible external links.
 
 ## Reflow, themes, and printing
 
-The sidebar becomes inline mobile navigation below 768px. Filters wrap,
+The sidebar becomes a focus-contained mobile drawer below 768px. Escape,
+the backdrop, the close control, and route selection close it; Escape and
+backdrop dismissal restore focus to Menu. Filters wrap,
 post dates move below names, and the fixed-surface/document strip scrolls
 independently. The desktop sidebar hide/restore controls are named buttons.
+Each desktop sidebar toggle moves focus to its counterpart.
 Dark and light palettes provide readable text and focus indicators without
-using color alone to indicate the current page. Reduced-motion preferences
+using color alone to indicate the current page; the theme icon and label name
+the opposite theme. Home/Library, Projects, Sessions/Library, and the active
+series all expose current state where relevant. Reduced-motion preferences
 disable the small navigation transitions.
 
 Supporting documents and article Markdown fill the workspace width, with no
 character-width cap or centered narrow wrapper. Responsive padding, line height,
 wrapping, responsive images and independently scrolling code preserve reflow.
 
-The read-only canvas has a sticky document header with functional Pin and Print
-buttons, not an editing toolbar. Print styles remove navigation, filters, topic
+The article canvas has a compact sticky actions header with functional Pin and
+Print buttons; the article title appears only once in the reading content.
+Print styles remove navigation, filters, topic
 controls, audio and copy
 buttons, release the reading area's scroll constraints, and select light
 syntax colors. Verify representative long articles, tables, images and code
 blocks when changing reader styles.
 
-The old ActivityBar, FileExplorer, SearchPanel and TabBar components are no
-longer mounted by the reader shell; they are not the live accessibility model.
+Legacy ActivityBar, FileExplorer and SearchPanel components are no longer
+mounted by the reader shell; they are not the live accessibility model.

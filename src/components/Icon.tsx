@@ -1,4 +1,4 @@
-type IconName = "panel" | "search" | "folder" | "project" | "file" | "pin" | "overview" | "book" | "sun" | "info" | "close" | "chevron" | "print" | "home" | "shield" | "layers" | "person" | "rss";
+type IconName = "panel" | "search" | "folder" | "project" | "file" | "pin" | "overview" | "book" | "sun" | "moon" | "info" | "close" | "chevron" | "print" | "home" | "shield" | "layers" | "person" | "rss";
 
 const paths: Record<IconName, string> = {
   panel: "M3 3h18v18H3z M9 3v18",
@@ -10,6 +10,7 @@ const paths: Record<IconName, string> = {
   overview: "M3 5l2 2 3-4 M11 5h10 M3 12l2 2 3-4 M11 12h10 M3 19l2 2 3-4 M11 19h10",
   book: "M12 5C8 3 5 3 2 4v15c3-1 6-1 10 1 4-2 7-2 10-1V4c-3-1-6-1-10 1v15",
   sun: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10 M12 1v2 M12 21v2 M1 12h2 M21 12h2 M4 4l2 2 M18 18l2 2 M4 20l2-2 M18 6l2-2",
+  moon: "M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5a8.6 8.6 0 1 0 12 12z",
   info: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M12 11v6 M12 7v1",
   close: "M6 6l12 12 M6 18L18 6",
   chevron: "M8 4l8 8-8 8",

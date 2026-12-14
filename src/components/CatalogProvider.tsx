@@ -4,9 +4,21 @@ import type { PostMeta, Series } from "../types";
 import { CatalogContext } from "../hooks/useCatalog";
 import type { Catalog } from "../hooks/useCatalog";
 
+declare global {
+  interface Window {
+    __BLOG_CATALOG__?: { posts: PostMeta[]; series: Series[] };
+  }
+}
+
 export function CatalogProvider({ children }: { children: ReactNode }) {
-  const [catalog, setCatalog] = useState<Catalog>({ posts: [], series: [], loading: true, error: "" });
+  const [catalog, setCatalog] = useState<Catalog>(() => {
+    const embedded = window.__BLOG_CATALOG__;
+    return embedded
+      ? { ...embedded, loading: false, error: "" }
+      : { posts: [], series: [], loading: true, error: "" };
+  });
   useEffect(() => {
+    if (window.__BLOG_CATALOG__) return;
     const controller = new AbortController();
     const load = async (url: string) => {
       const response = await fetch(url, { signal: controller.signal });

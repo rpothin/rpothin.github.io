@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import matter from "gray-matter";
 import { getSiteUrl } from "./site-url";
 import { readSeries } from "./series";
 import type { PostMeta } from "../src/types";
 import { seriesMetadata } from "../src/seriesMetadata";
+import { displayPostTitle } from "../src/workspace";
 
 interface Post {
   slug: string;
@@ -19,6 +21,11 @@ const siteUrl = getSiteUrl();
 const posts: (Post & PostMeta)[] = JSON.parse(fs.readFileSync(path.join(dist, "posts-meta.json"), "utf-8"));
 const series = readSeries(posts);
 assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dist, "series.json"), "utf-8")), series);
+const catalogScript = fs.readFileSync(path.join(dist, "catalog-data.js"), "utf-8");
+assert(!catalogScript.includes("</script"), "Catalog data must not be able to close its script element");
+const catalogContext = { window: {} as { __BLOG_CATALOG__?: { posts: Post[]; series: typeof series } } };
+vm.runInNewContext(catalogScript, catalogContext);
+assert.deepEqual(JSON.parse(JSON.stringify(catalogContext.window.__BLOG_CATALOG__)), { posts, series }, "First-paint catalog must match generated static content");
 const sitemap = fs.readFileSync(path.join(dist, "sitemap.xml"), "utf-8");
 const imageUrl = new URL(`${siteUrl}/github-avatar.png`);
 assert(["http:", "https:"].includes(imageUrl.protocol), "Social image URL must be absolute HTTP(S)");
@@ -29,7 +36,7 @@ const siteTitle = "Raphael Pothin - Developer Blog";
 const siteDescription = "Raphael Pothin's developer blog about Power Platform, GitHub, and open source";
 const pageMetadata = new Map<string, { title: string; description: string }>([
   ["/", { title: siteTitle, description: siteDescription }],
-  ["/home/", { title: `Home | ${siteTitle}`, description: siteDescription }],
+  ["/library/", { title: `Library | ${siteTitle}`, description: siteDescription }],
   ...["about", "privacy", "tips", "resume"].map((slug): [string, { title: string; description: string }] => {
     const source = matter(fs.readFileSync(path.join("content", `${slug}.md`), "utf-8"));
     return [`/${slug}/`, {
@@ -46,7 +53,15 @@ const pageMetadata = new Map<string, { title: string; description: string }>([
     `/series/${item.slug}/`, { title: `${item.title} | ${siteTitle}`, description: item.description },
   ]),
 ]);
-const urls = ["/", "/home/", "/about/", "/privacy/", "/tips/", "/resume/", "/series/", ...series.map((item) => `/series/${item.slug}/`), ...posts.map((post) => `/posts/${encodeURIComponent(post.slug)}/`)];
+const urls = ["/", "/library/", "/about/", "/privacy/", "/tips/", "/resume/", "/series/", ...series.map((item) => `/series/${item.slug}/`), ...posts.map((post) => `/posts/${encodeURIComponent(post.slug)}/`)];
+const homeHtml = fs.readFileSync(path.join(dist, "index.html"), "utf-8");
+const libraryHtml = fs.readFileSync(path.join(dist, "library", "index.html"), "utf-8");
+const homeAliasHtml = fs.readFileSync(path.join(dist, "home", "index.html"), "utf-8");
+assert(homeHtml.includes("<h1>What will you explore?</h1>") && homeHtml.includes('href="/library/"'), "Root must contain Home and link to Library");
+assert(libraryHtml.includes("<h1>Library</h1>") && posts.every((post) => libraryHtml.includes(`href="/posts/${encodeURIComponent(post.slug)}/"`)), "Library must contain all published posts");
+assert(homeAliasHtml.includes(`<link data-page-seo rel="canonical" href="${escapeHtml(`${siteUrl}/`)}">`), "Home alias must canonicalize to root");
+assert(homeAliasHtml.includes("<h1>What will you explore?</h1>"), "Home alias must retain crawlable Home content");
+assert(homeAliasHtml.includes(`<meta data-page-seo property="og:url" content="${escapeHtml(`${siteUrl}/`)}">`), "Home alias social URL must point to root");
 const aboutHtml = fs.readFileSync(path.join(dist, "about", "index.html"), "utf-8");
 assert(aboutHtml.includes('<a class="resume-button" href="/resume">View my resume</a>'), "Missing static Resume link");
 assert(aboutHtml.indexOf("linkedin.com/in/raphael-pothin") < aboutHtml.indexOf('<p align="center"><a class="resume-button"'), "Resume must follow the social links on a centered row");
@@ -66,6 +81,9 @@ for (const route of urls) {
   assert.equal((html.match(/<meta\b(?=[^>]*\bname\s*=\s*["']description["'])[^>]*>/gi) || []).length, 1, `Expected one description: ${route}`);
   assert(html.includes(`<meta data-page-seo name="description" content="${escapeHtml(metadata.description)}">`), `Incorrect description: ${route}`);
   assert(html.includes(`<link data-page-seo rel="canonical" href="${escapeHtml(`${siteUrl}${route}`)}">`), `Missing canonical: ${route}`);
+  assert(html.includes(`<meta data-page-seo property="og:title" content="${escapeHtml(metadata.title)}">`), `Incorrect social title: ${route}`);
+  assert(html.includes(`<meta data-page-seo property="og:url" content="${escapeHtml(`${siteUrl}${route}`)}">`), `Incorrect social URL: ${route}`);
+  assert(html.includes('<script src="/catalog-data.js"></script>'), `Missing synchronous catalog: ${route}`);
   assert(html.includes("<main id=\"main-content\">"), `Missing static content: ${route}`);
   if (route !== "/") assert(!fs.existsSync(path.join(dist, `${relativePath}.html`)), `Unexpected route sibling: ${route}`);
 }
@@ -74,7 +92,8 @@ for (const post of posts) {
   const html = fs.readFileSync(path.join(dist, "posts", post.slug, "index.html"), "utf-8");
   const fragment = fs.readFileSync(path.join(dist, "content", "posts", `${post.slug}.html`), "utf-8")
     .replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>\s*/i, "");
-  assert(html.includes(`<h1>${escapeHtml(post.title)}</h1>`), `Missing title: ${post.slug}`);
+  const displayTitle = displayPostTitle(post.title, series.find((item) => item.posts.includes(post.slug)));
+  assert(html.includes(`<h1>${escapeHtml(displayTitle)}</h1>`), `Missing title: ${post.slug}`);
   assert(html.includes(`name="description" content="${escapeHtml(post.description)}"`), `Missing description: ${post.slug}`);
   assert(html.includes(`<time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time>`), `Missing date: ${post.slug}`);
   assert(html.includes(fragment), `Missing article body: ${post.slug}`);
@@ -102,7 +121,7 @@ for (const post of posts) {
     assert.deepEqual(links, item.posts, `Incorrect series reading order: ${item.slug}`);
     assert(html.includes(`<dt>Articles</dt><dd>${metadata.count}</dd>`), `Incorrect article count: ${item.slug}`);
     if (metadata.latestPublication) assert(html.includes(`<dt>Latest publication</dt><dd><time datetime="${metadata.latestPublication}">${metadata.latestPublication}</time></dd>`), `Incorrect latest publication: ${item.slug}`);
-    for (const topic of metadata.commonTopics) assert(html.includes(`href="/?tag=${encodeURIComponent(topic)}">${escapeHtml(topic.replaceAll("-", " "))}</a>`), `Missing common topic: ${item.slug}`);
+    for (const topic of metadata.commonTopics) assert(html.includes(`href="/library/?tag=${encodeURIComponent(topic)}">${escapeHtml(topic.replaceAll("-", " "))}</a>`), `Missing common topic: ${item.slug}`);
     assert(html.includes(`property="og:url" content="${escapeHtml(`${siteUrl}/series/${item.slug}/`)}"`));
     assert(html.includes(`name="twitter:description" content="${escapeHtml(item.description)}"`));
   }

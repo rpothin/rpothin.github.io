@@ -1,10 +1,12 @@
 # rpothin.github.io
 
-A VS Code–themed developer blog built with Vite, React, TypeScript, and Tailwind CSS. All content is written in Markdown and rendered statically with Shiki syntax highlighting.
+A personal developer blog with a GitHub Copilot App-inspired reading experience, built with Vite, React, TypeScript, and Tailwind CSS. Content is written in Markdown and rendered statically with Shiki syntax highlighting.
 
 ## Features
 
-- **VS Code UI** – Activity Bar, Sidebar Explorer, Tab Bar, and Status Bar
+- **Copilot App-like workspace** – Home starting points, Projects (series), Pinned posts for this visit, and one Posts collection under Sessions
+- **Read-only Markdown canvases** – A selected Project's fixed Overview alongside closable Library and document canvases
+- **Ordered series** – Shareable overviews and static pages from a validated manifest
 - **Dark / Light theme** – Toggle with localStorage persistence
 - **Accessible by default** – Skip link, ARIA landmarks, keyboard navigation, focus management, screen-reader live regions
 - **Shiki syntax highlighting** – Same engine VS Code uses, rendered at build time
@@ -16,7 +18,7 @@ A VS Code–themed developer blog built with Vite, React, TypeScript, and Tailwi
 | Layer     | Tool                                         |
 | --------- | -------------------------------------------- |
 | Framework | Vite + React + TypeScript                    |
-| Styling   | Tailwind CSS v4 with VS Code theme variables |
+| Styling   | Tailwind CSS v4 and reader theme variables |
 | Markdown  | markdown-it + @shikijs/markdown-it           |
 | Search    | Lunr.js (pre-built index)                    |
 | Routing   | React Router (BrowserRouter)                 |
@@ -62,6 +64,35 @@ Post content here…
 
 Files in `content/posts/` are published content; keep drafts elsewhere.
 
+## Series
+
+`content/series.json` is the source of truth for series slugs, titles,
+descriptions, existing series tags, and explicitly ordered published post slugs.
+The content build validates unique safe slugs, nonempty descriptions, membership,
+and order, then produces `public/series.json` for the reader navigation.
+The page build uses the same manifest for crawlable overview pages, social
+metadata, canonicals, and sitemap URLs. Keep every tagged installment in its
+manifest entry; missing or duplicate posts fail the build. The manifest is under
+`content/`, already covered by deployment workflow path filters.
+
+Open-document navigation is kept in React memory only. Article URLs, not document
+IDs, remain authoritative on reload and browser history navigation. Library
+filters use URL query parameters. The original welcome post is historical
+context, not instructions for the current interface.
+
+Home at `/` offers useful starting points without a chat or composer. The
+Library at `/library/` presents all actual posts in one compact Sessions-style
+table, with real publication dates, topics, details, and pinning. The Sessions
+section and Library link both open it. The former `/home/` URL redirects to Home.
+Pins also last only for the current visit. Selecting a Project opens its fixed
+Overview; articles belonging to a Project also show its Overview on direct
+links. Standalone articles and unrelated pages use a neutral workspace. Library remains open across
+navigation until closed, preserving its last filter URL. Closing the active last
+canvas returns to the selected Overview if present, or Home. Browser history can
+reopen a previously closed URL. No agent activity or editor
+controls are simulated. Supporting Markdown documents and article canvases use
+the available workspace width, with responsive padding and contained code overflow.
+
 ## Search discovery
 
 The production build generates HTML pages with article content and metadata for
@@ -99,9 +130,9 @@ If `SITE_URL` is not set, the generator falls back to `https://rpothin.github.io
 ├── scripts/
 │   └── build-content.ts  # Generates file-tree, search index, rendered HTML
 ├── src/
-│   ├── components/       # ActivityBar, Sidebar, FileExplorer, etc.
-│   ├── hooks/            # useTheme, useSearch
-│   ├── pages/            # HomePage, PostPage, TipsPage, AboutPage, etc.
+│   ├── components/       # CatalogProvider, MarkdownRenderer, AudioPlayer
+│   ├── hooks/            # useTheme, useSearch, useCatalog
+│   ├── pages/            # Article library, PostPage, SeriesPage, supporting pages
 │   └── types.ts
 ├── .devcontainer/        # Codespaces configuration
 └── .github/workflows/    # CI/CD pipeline

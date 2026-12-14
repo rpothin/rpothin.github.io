@@ -7,6 +7,7 @@ import { createHighlighterCore } from "shiki/core";
 import { createOnigurumaEngine } from "shiki/engine/oniguruma";
 import lunr from "lunr";
 import { getSiteUrl } from "./site-url";
+import { readSeries } from "./series";
 
 const CONTENT_DIR = path.resolve("content");
 const PUBLIC_DIR = path.resolve("public");
@@ -131,7 +132,7 @@ function processGithubAlerts(html: string): string {
 
 function injectCopyButtons(html: string): string {
   const copyButtonHtml =
-    '<button class="copy-button" type="button" title="Copy code" aria-label="Copy code to clipboard" aria-live="polite" onclick=\'(function(btn){var pre=btn.parentElement;var code=pre?pre.querySelector("code"):null;var text=code?code.textContent||"\':\'":"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){btn.textContent="Copied!";btn.setAttribute("aria-label","Code copied to clipboard");setTimeout(function(){btn.textContent="Copy";btn.setAttribute("aria-label","Copy code to clipboard");},2000);});}})(this)\'>Copy</button>';
+    '<button class="copy-button" type="button" title="Copy code" aria-label="Copy code to clipboard" aria-live="polite" onclick=\'(function(btn){var pre=btn.parentElement;var code=pre?pre.querySelector("code"):null;var text=code?code.textContent||"":"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){btn.textContent="Copied!";btn.setAttribute("aria-label","Code copied to clipboard");setTimeout(function(){btn.textContent="Copy";btn.setAttribute("aria-label","Copy code to clipboard");},2000);});}})(this)\'>Copy</button>';
 
   return html.replace(/<pre(\b[^>]*)><code/gi, `<pre$1>${copyButtonHtml}<code`);
 }
@@ -406,6 +407,15 @@ async function main() {
   });
 
   // Write output files
+  const seriesCatalog = readSeries(postsMeta);
+  const catalogScript = `window.__BLOG_CATALOG__=${JSON.stringify({ posts: postsMeta, series: seriesCatalog })
+    .replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029")};\n`;
+  fs.writeFileSync(path.join(PUBLIC_DIR, "catalog-data.js"), catalogScript, "utf-8");
+  fs.writeFileSync(
+    path.join(PUBLIC_DIR, "series.json"),
+    JSON.stringify(seriesCatalog, null, 2),
+    "utf-8",
+  );
   fs.writeFileSync(
     path.join(PUBLIC_DIR, "file-tree.json"),
     JSON.stringify(fileTree, null, 2),
@@ -430,6 +440,7 @@ async function main() {
   console.log(`✅ Generated file-tree.json`);
   console.log(`✅ Generated search-index.json`);
   console.log(`✅ Generated posts-meta.json with ${postsMeta.length} posts`);
+  console.log(`✅ Generated catalog-data.js for first-paint content`);
   console.log(
     `✅ Generated rss.xml with ${Math.min(rssPostsMeta.length, RSS_ITEM_LIMIT)} posts`,
   );

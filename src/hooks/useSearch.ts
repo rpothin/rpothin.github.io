@@ -1,91 +1,54 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import lunr from "lunr";
 import type { PostMeta, SearchResult } from "../types";
 
-export function useSearch() {
-  const [query, setQueryState] = useState("");
-  const [results, setResults] = useState<SearchResult[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const indexRef = useRef<lunr.Index | null>(null);
-  const allMetaRef = useRef<Map<string, PostMeta>>(new Map());
-
+export function useSearch(externalQuery?: string) {
+  const [queryState, setQueryState] = useState("");
+  const [data, setData] = useState<{ index: lunr.Index; posts: Map<string, PostMeta> } | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const query = externalQuery ?? queryState;
   useEffect(() => {
+    const controller = new AbortController();
     async function load() {
       try {
         const [indexRes, metaRes] = await Promise.all([
-          fetch("/search-index.json"),
-          fetch("/posts-meta.json"),
+          fetch("/search-index.json", { signal: controller.signal }),
+          fetch("/posts-meta.json", { signal: controller.signal }),
         ]);
-        const indexData = await indexRes.json();
-        const metaData: PostMeta[] = await metaRes.json();
-
-        indexRef.current = lunr.Index.load(indexData);
-
-        const map = new Map<string, PostMeta>();
-        for (const post of metaData) {
-          map.set(`posts/${post.slug}`, post);
+        if (!indexRes.ok || !metaRes.ok) throw new Error("Search data request failed");
+        const index = lunr.Index.load(await indexRes.json());
+        const posts: PostMeta[] = await metaRes.json();
+        if (!controller.signal.aborted) setData({ index, posts: new Map(posts.map((post) => [`posts/${post.slug}`, post])) });
+      } catch (error: unknown) {
+        if (!controller.signal.aborted) {
+          console.error("Failed to load search index:", error);
+          setLoadError("Search is unavailable. Please reload to try again.");
         }
-        allMetaRef.current = map;
-      } catch (e) {
-        console.error("Failed to load search index:", e);
-      } finally {
-        setIsLoading(false);
       }
     }
-    load();
+    void load();
+    return () => controller.abort();
   }, []);
 
-  const executeSearch = useCallback((q: string) => {
-    if (!q.trim() || !indexRef.current) {
-      setResults([]);
-      return;
-    }
+  const search = useMemo((): { results: SearchResult[]; error: string } => {
+    if (!query.trim() || !data) return { results: [], error: "" };
     try {
-      const lunrResults = indexRef.current.search(q);
-      const mapped: SearchResult[] = lunrResults
-        .map((r) => {
-          const meta = allMetaRef.current.get(r.ref);
-          if (r.ref === "about") {
-            return {
-              ref: r.ref,
-              score: r.score,
-              title: "About",
-              description: "Learn more about me",
-              date: "",
-              tags: [],
-            };
-          }
+      return {
+        results: data.index.search(query).map((result) => {
+          const post = data.posts.get(result.ref);
           return {
-            ref: r.ref,
-            score: r.score,
-            title: meta?.title || r.ref,
-            description: meta?.description || "",
-            date: meta?.date || "",
-            tags: meta?.tags || [],
+            ref: result.ref, score: result.score,
+            title: post?.title || (result.ref === "about" ? "About" : result.ref),
+            description: post?.description || "",
+            date: post?.date || "", tags: post?.tags || [],
           };
-        })
-        .slice(0, 20);
-      setResults(mapped);
+        }),
+        error: "",
+      };
     } catch {
-      setResults([]);
+      return { results: [], error: "That search could not be understood. Try a simple keyword." };
     }
-  }, []);
-
-  // Re-run the search once the index finishes loading (handles the case
-  // where a query was set before the index was ready)
-  useEffect(() => {
-    if (!isLoading && query) {
-      executeSearch(query);
-    }
-  }, [isLoading, query, executeSearch]);
-
-  const setQuery = useCallback(
-    (q: string) => {
-      setQueryState(q);
-      executeSearch(q);
-    },
-    [executeSearch],
-  );
-
-  return { query, setQuery, results, isLoading };
+  }, [query, data]);
+  const setQuery = useCallback((value: string) => setQueryState(value), []);
+  return { query, setQuery, results: search.results, isLoading: !data && !loadError, error: loadError || search.error };
 }

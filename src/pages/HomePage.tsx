@@ -1,374 +1,112 @@
-import { useState, useEffect } from "react";
-import { Link } from "react-router";
-import type { PostMeta } from "../types";
-
-interface SeriesInfo {
-  tag: string;
-  label: string;
-  count: number;
-  latestDate: string;
-  firstSlug: string;
-}
-
-/** Unified entry for the content list */
-interface ContentEntry {
-  slug: string;
-  title: string;
-  date: string;
-  route: string;
-}
+import { Fragment, useEffect, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
+import { useCatalog } from "../hooks/useCatalog";
+import { useSearch } from "../hooks/useSearch";
+import { Icon } from "../components/Icon";
+import { displayPostTitle } from "../workspace";
 
 interface HomePageProps {
-  onMeta: (meta: { title: string; path: string; readingTime: number }) => void;
-  onSearchTopic?: (tag: string) => void;
+  onMeta: (meta: { title: string; path: string; readingTime: number; search?: string; canvas?: "library" }) => void;
+  pinned: ReadonlySet<string>;
+  onTogglePin: (slug: string) => void;
 }
 
-const CONTENT_LIST_LIMIT = 10;
-
-export function HomePage({ onMeta, onSearchTopic }: HomePageProps) {
-  const [posts, setPosts] = useState<PostMeta[]>([]);
-
-  useEffect(() => {
-    onMeta({ title: "Welcome", path: "", readingTime: 0 });
-    fetch("/posts-meta.json")
-      .then((r) => r.json())
-      .then(setPosts)
-      .catch(console.error);
-  }, [onMeta]);
-
-  // Build unified content list sorted newest-first
-  const allContent: ContentEntry[] = posts
-    .map((p) => ({
-      slug: p.slug,
-      title: p.title,
-      date: p.date,
-      route: `/posts/${p.slug}`,
-    }))
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, CONTENT_LIST_LIMIT);
-
-  // Derive series info from tag-based approach (tags starting with "series-")
-  const seriesMap = new Map<string, SeriesInfo & { earliestDate: string }>();
-  for (const post of posts) {
-    for (const tag of post.tags) {
-      if (tag.startsWith("series-")) {
-        const existing = seriesMap.get(tag);
-        if (existing) {
-          existing.count++;
-          if (post.date > existing.latestDate) existing.latestDate = post.date;
-          if (post.date < existing.earliestDate) {
-            existing.earliestDate = post.date;
-            existing.firstSlug = post.slug;
-          }
-        } else {
-          const label = tag
-            .replace(/^series-/, "")
-            .replace(/-/g, " ")
-            .replace(/\b\w/g, (c) => c.toUpperCase());
-          seriesMap.set(tag, {
-            tag,
-            label,
-            count: 1,
-            latestDate: post.date,
-            earliestDate: post.date,
-            firstSlug: post.slug,
-          });
-        }
-      }
-    }
+export function HomePage({ onMeta, pinned, onTogglePin }: HomePageProps) {
+  const { posts, series, loading, error } = useCatalog();
+  const [params, setParams] = useSearchParams();
+  const { search } = useLocation();
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const query = params.get("q") || "";
+  const { results, isLoading, error: searchError } = useSearch(query);
+  const tag = params.get("tag") || "";
+  const projectSlug = params.get("series") || "";
+  const onlyPinned = params.get("pinned") === "true";
+  const order = params.get("sort") || "newest";
+  useEffect(() => { onMeta({ title: "Library", path: "/library", readingTime: 0, search, canvas: "library" }); }, [onMeta, search]);
+  const matching = new Set(results.map((result) => result.ref));
+  const selectedProject = series.find((item) => item.slug === projectSlug);
+  const visible = posts.filter((post) => (!tag || post.tags.includes(tag)) &&
+    (!projectSlug || selectedProject?.posts.includes(post.slug)) &&
+    (!onlyPinned || pinned.has(post.slug)) &&
+    (!query.trim() || matching.has(`posts/${post.slug}`)))
+    .sort((a, b) => order === "oldest" ? a.date.localeCompare(b.date) : order === "title" ? a.title.localeCompare(b.title) : b.date.localeCompare(a.date));
+  const groups = visible.length ? [{ id: "posts", title: "Posts", posts: visible }] : [];
+  const tags = [...new Set(posts.flatMap((post) => post.tags))].sort();
+  function update(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    setParams(next, { replace: key === "q" });
   }
-  const series = Array.from(seriesMap.values()).sort((a, b) =>
-    b.latestDate.localeCompare(a.latestDate),
-  );
-
-  // Collect all tags across posts for topic display (exclude series- tags)
-  const tagCounts = new Map<string, number>();
-  for (const item of posts) {
-    for (const tag of item.tags) {
-      if (!tag.startsWith("series-")) {
-        tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
-      }
-    }
+  function toggleGroup(id: string) {
+    setCollapsed((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
   }
-  const topTags = Array.from(tagCounts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 12);
-
+  const busy = loading || (Boolean(query.trim()) && isLoading);
   return (
-    <div className="flex justify-center min-h-full py-8 px-6">
-      <div className="w-full max-w-5xl">
-        {/* Header */}
-        <section aria-labelledby="welcome-heading" className="mb-8">
-          <h1
-            id="welcome-heading"
-            className="text-3xl font-light mb-1"
-            style={{ color: "var(--vscode-editor-foreground)" }}
-          >
-            Raphael Pothin
-          </h1>
-          <p
-            className="text-sm"
-            style={{ color: "var(--vscode-tab-inactiveForeground)" }}
-          >
-            Software engineer writing about AI-native engineering, platform
-            engineering, operational excellence, and Power Platform — in a VS
-            Code-themed experience.
-          </p>
-        </section>
-
-        {/* Two-column layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-8">
-          {/* ─── Left column ─── */}
-          <div className="space-y-8">
-            {/* Start */}
-            <section aria-labelledby="start-heading">
-              <h2
-                id="start-heading"
-                className="text-xs font-semibold uppercase tracking-wider mb-3"
-                style={{ color: "var(--vscode-tab-inactiveForeground)" }}
-              >
-                Start
-              </h2>
-              <ul className="space-y-1.5 list-none p-0 m-0">
-                <li>
-                  <Link
-                    to="/posts/welcome"
-                    className="inline-flex items-center gap-2 text-sm no-underline hover:underline"
-                    style={{
-                      color: "var(--vscode-textLink-foreground, #3794ff)",
-                    }}
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path d="M13.5 2H2.5C1.67 2 1 2.67 1 3.5v9C1 13.33 1.67 14 2.5 14h11c.83 0 1.5-.67 1.5-1.5v-9C15 2.67 14.33 2 13.5 2zM4 4h8v1H4V4zm8 3H4V6h8v1zm-2 2H4V8h6v1z" />
-                    </svg>
-                    Read the Welcome Post
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/about"
-                    className="inline-flex items-center gap-2 text-sm no-underline hover:underline"
-                    style={{
-                      color: "var(--vscode-textLink-foreground, #3794ff)",
-                    }}
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path d="M8 1a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM2 13c0-2.67 5.33-4 6-4s6 1.33 6 4v1H2v-1z" />
-                    </svg>
-                    About Me
-                  </Link>
-                </li>
-                <li>
-                  <a
-                    href="/rss.xml"
-                    className="inline-flex items-center gap-2 text-sm no-underline hover:underline"
-                    style={{
-                      color: "var(--vscode-textLink-foreground, #3794ff)",
-                    }}
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path d="M2 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm0 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM2 7a7 7 0 0 1 7 7h-2a5 5 0 0 0-5-5V7zm0-4a11 11 0 0 1 11 11h-2A9 9 0 0 0 2 5V3z" />
-                    </svg>
-                    Subscribe via RSS
-                  </a>
-                </li>
-                <li>
-                  <Link
-                    to="/tips"
-                    className="inline-flex items-center gap-2 text-sm no-underline hover:underline"
-                    style={{
-                      color: "var(--vscode-textLink-foreground, #3794ff)",
-                    }}
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path d="M6.5 12h3v1h-3v-1zm1-10a5 5 0 0 1 3 9.04V13h-5v-1.96A5 5 0 0 1 7.5 2zM6 12V10.7a4 4 0 1 1 4 0V12H6z" />
-                    </svg>
-                    Navigation Tips
-                  </Link>
-                </li>
-              </ul>
-            </section>
-
-            {/* Recent content — unified posts list */}
-            <section aria-labelledby="recent-heading">
-              <h2
-                id="recent-heading"
-                className="text-xs font-semibold uppercase tracking-wider mb-3"
-                style={{ color: "var(--vscode-tab-inactiveForeground)" }}
-              >
-                Recent
-              </h2>
-              {allContent.length > 0 ? (
-                <ul className="space-y-1 list-none p-0 m-0">
-                  {allContent.map((entry) => (
-                    <li key={entry.route} className="flex items-center gap-2">
-                      <Link
-                        to={entry.route}
-                        className="group flex items-baseline gap-3 py-1 text-sm no-underline hover:underline min-w-0 flex-1"
-                        style={{
-                          color: "var(--vscode-textLink-foreground, #3794ff)",
-                        }}
-                        aria-label={`${entry.title}${entry.date ? `, ${new Date(entry.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ""}`}
-                      >
-                        <span className="truncate">{entry.title}</span>
-                        {entry.date && (
-                          <time
-                            dateTime={entry.date}
-                            className="shrink-0 text-xs whitespace-nowrap"
-                            style={{
-                              color: "var(--vscode-tab-inactiveForeground)",
-                            }}
-                          >
-                            {new Date(
-                              entry.date + "T12:00:00",
-                            ).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
-                          </time>
-                        )}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p
-                  className="text-sm italic"
-                  style={{ color: "var(--vscode-tab-inactiveForeground)" }}
-                >
-                  Loading…
-                </p>
-              )}
-            </section>
-          </div>
-
-          {/* ─── Right column ─── */}
-          <div className="space-y-8">
-            {/* Series */}
-            {series.length > 0 && (
-              <section aria-labelledby="series-heading">
-                <h2
-                  id="series-heading"
-                  className="text-xs font-semibold uppercase tracking-wider mb-3"
-                  style={{ color: "var(--vscode-tab-inactiveForeground)" }}
-                >
-                  Series
-                </h2>
-                <div className="space-y-3">
-                  {series.map((s) => (
-                    <Link
-                      key={s.tag}
-                      to={`/posts/${s.firstSlug}`}
-                      className="welcome-card block p-4 rounded no-underline border"
-                      style={{
-                        backgroundColor: "var(--vscode-sideBar-background)",
-                        borderColor:
-                          "var(--vscode-widget-border, var(--vscode-badge-background))",
-                      }}
-                      aria-label={`${s.label} series, ${s.count} parts — start reading`}
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <h3
-                          className="text-sm font-medium"
-                          style={{
-                            color: "var(--vscode-editor-foreground)",
-                          }}
-                        >
-                          {s.label}
-                        </h3>
-                        <span
-                          className="text-xs px-1.5 py-0.5 rounded"
-                          style={{
-                            backgroundColor: "var(--vscode-badge-background)",
-                            color: "var(--vscode-badge-foreground)",
-                          }}
-                        >
-                          {s.count} parts
-                        </span>
-                      </div>
-                      {/* Progress bar visual */}
-                      <div
-                        className="w-full h-1 rounded-full mt-2"
-                        style={{
-                          backgroundColor:
-                            "var(--vscode-progressBar-background, var(--vscode-badge-background))",
-                          opacity: 0.3,
-                        }}
-                        aria-hidden="true"
-                      >
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: "100%",
-                            backgroundColor:
-                              "var(--vscode-progressBar-background, var(--vscode-statusBar-background))",
-                            opacity: 1,
-                          }}
-                        />
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* Topics */}
-            {topTags.length > 0 && (
-              <section aria-labelledby="topics-heading">
-                <h2
-                  id="topics-heading"
-                  className="text-xs font-semibold uppercase tracking-wider mb-3"
-                  style={{ color: "var(--vscode-tab-inactiveForeground)" }}
-                >
-                  Topics
-                </h2>
-                <div className="flex flex-wrap gap-1.5">
-                  {topTags.map(([tag, count]) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => onSearchTopic?.(tag)}
-                      className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border-none cursor-pointer"
-                      style={{
-                        backgroundColor: "var(--vscode-badge-background)",
-                        color: "var(--vscode-badge-foreground)",
-                      }}
-                      aria-label={`Search for ${tag} (${count} post${count > 1 ? "s" : ""})`}
-                    >
-                      {tag}
-                      <span className="opacity-60">{count}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-        </div>
+    <div className="sessions-surface">
+      <header className="surface-header"><h1>Library</h1><span>All published posts</span></header>
+      <div className="sessions-content">
+        <form className="session-filters" role="search" onSubmit={(event) => event.preventDefault()}>
+          <label className="session-search"><span className="sr-only">Search posts</span><Icon name="search" />
+            <input id="post-search" type="search" value={query} onChange={(event) => update("q", event.target.value)} placeholder="Search posts…" />
+          </label>
+          <label className="filter-control"><span>Project</span>
+            <select value={projectSlug} onChange={(event) => update("series", event.target.value)}>
+              <option value="">Any</option>{series.map((item) => <option key={item.slug} value={item.slug}>{item.title}</option>)}
+            </select>
+          </label>
+          <label className="filter-control"><span>Topic</span>
+            <select value={tag} onChange={(event) => update("tag", event.target.value)}>
+              <option value="">Any</option>{tags.map((topic) => <option key={topic} value={topic}>{topic.replace(/^series-/, "Series: ").replaceAll("-", " ")}</option>)}
+            </select>
+          </label>
+          <label className="filter-control"><span>Pinned</span>
+            <select value={onlyPinned ? "true" : ""} onChange={(event) => update("pinned", event.target.value)}><option value="">Any</option><option value="true">This visit</option></select>
+          </label>
+          <label className="filter-control"><span>Sort</span>
+            <select value={order} onChange={(event) => update("sort", event.target.value)}><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="title">Name</option></select>
+          </label>
+          <button type="button" className="clear-filters" onClick={() => setParams({})} disabled={!params.size}>Clear</button>
+        </form>
+        {error || searchError ? <p className="surface-message" role="alert">{error || searchError}</p> : <>
+          <p className="session-count" role="status">{busy ? "Updating results…" : `${visible.length} ${visible.length === 1 ? "post" : "posts"}${query ? ` matching “${query}”` : ""}`}</p>
+          {!busy && visible.length === 0 && <div className="empty-state"><h2>No posts found</h2><p>Try another keyword or clear your filters.</p></div>}
+          {visible.length > 0 && <table className="sessions-table">
+            <caption className="sr-only">All published posts, with publication dates and topics</caption>
+            <colgroup>
+              <col className="session-name-column" />
+              <col className="session-date-column" />
+              <col className="session-topic-column" />
+              <col className="session-pin-column" />
+            </colgroup>
+            <thead><tr><th scope="col">Name</th><th scope="col">Published</th><th scope="col">Topic</th><th scope="col"><span className="sr-only">Pin for this visit</span></th></tr></thead>
+            {groups.map((group) => <Fragment key={group.id}><tbody>
+              <tr className="session-group-header"><th colSpan={4} scope="colgroup">
+                <button type="button" aria-expanded={!collapsed.has(group.id)} aria-controls={`group-${group.id.replace("/", "-")}`} onClick={() => toggleGroup(group.id)}>
+                  <Icon name="chevron" className={collapsed.has(group.id) ? "" : "is-expanded"} /><Icon name="folder" /><span>{group.title}</span><small>{group.posts.length}</small>
+                </button>
+              </th></tr>
+            </tbody><tbody id={`group-${group.id.replace("/", "-")}`} hidden={collapsed.has(group.id)}>
+                {group.posts.map((post) => {
+                  const project = series.find((item) => item.posts.includes(post.slug));
+                  const title = displayPostTitle(post.title, project);
+                  return <tr className="session-row" data-post-slug={post.slug} key={post.slug}>
+                  <td className="session-name"><div><Icon name="file" /><Link to={`/posts/${post.slug}`} title={title}>{title}</Link></div>
+                    <time className="session-mobile-date" dateTime={post.date}><span className="sr-only">Published: </span>{post.date}</time>
+                    <span className="session-mobile-topic"><span className="sr-only">Topic: </span>{post.tags.find((topic) => !topic.startsWith("series-"))?.replaceAll("-", " ") || "No topic"}</span>
+                    <details className="session-description"><summary>Details</summary><p>{post.description}</p></details>
+                  </td>
+                  <td className="session-date"><time dateTime={post.date}>{new Date(`${post.date}T12:00:00`).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</time></td>
+                  <td className="session-topic"><Link to={`/library?tag=${encodeURIComponent(post.tags.find((topic) => !topic.startsWith("series-")) || "")}`}>{post.tags.find((topic) => !topic.startsWith("series-"))?.replaceAll("-", " ") || "—"}</Link></td>
+                  <td><button type="button" className={`icon-button pin-post ${pinned.has(post.slug) ? "is-pinned" : ""}`} aria-label={`${pinned.has(post.slug) ? "Unpin" : "Pin"} ${title}`} aria-pressed={pinned.has(post.slug)} onClick={() => onTogglePin(post.slug)}><Icon name="pin" /></button></td>
+                </tr>;
+                })}
+              </tbody></Fragment>)}
+          </table>}
+        </>}
       </div>
     </div>
   );

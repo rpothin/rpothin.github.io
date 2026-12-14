@@ -66,7 +66,7 @@ If you're new here, **start with my [posts](/posts)** — they're where the subs
 
 If you'd like to chat about **Power Platform governance**, **AI native software engineering**, **platform engineering**, or **security**, feel free to reach out.
 
-Looking for a quick overview of my background? **[View my resume](/resume)**.
+Looking for a quick overview of my background?
 
 <p align="center">
     <a href="https://github.com/rpothin" alt="GitHub Badge" style="display:inline-block; margin:0 8px;">
@@ -74,3 +74,5 @@ Looking for a quick overview of my background? **[View my resume](/resume)**.
     <a href="https://www.linkedin.com/in/raphael-pothin-642bb657/?locale=en_US" alt="LinkedIn Badge" style="display:inline-block; margin:0 8px;">
         <img src="https://custom-icon-badges.demolab.com/badge/LinkedIn-0A66C2?logo=linkedin-white&logoColor=fff" /></a>
 </p>
+
+<p align="center"><a class="resume-button" href="/resume">View my resume</a></p>

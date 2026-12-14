@@ -1,0 +1,31 @@
+[
+  {
+    "slug": "power-platforms-protection",
+    "title": "Power Platform's protection",
+    "description": "Explore the layers of security and governance around Power Platform, from conditional access to Microsoft Sentinel.",
+    "tag": "series-power-platforms-protection",
+    "posts": [
+      "01-azure-ad-conditional-access",
+      "02-defender-for-cloud-apps",
+      "03-platform-internal-capabilities",
+      "04-microsoft-purview-compliance",
+      "05-virtual-network-integration",
+      "06-managed-identity-for-dataverse-plug-ins",
+      "07-building-secure-and-responsible-generative-ai-solutions",
+      "08-microsoft-purview-the-data-guardian",
+      "09-microsoft-sentinel-the-watchtower"
+    ]
+  },
+  {
+    "slug": "infrastructure-as-code-journey",
+    "title": "Infrastructure as Code journey",
+    "description": "A four-part journey from taking inventory to transforming Power Platform infrastructure with code.",
+    "tag": "series-infrastructure-as-code-journey",
+    "posts": [
+      "01-a-light-at-the-end-of-the-tunnel",
+      "02-first-stop-inventory",
+      "03-dawn-of-transformation",
+      "04-a-bright-future"
+    ]
+  }
+]

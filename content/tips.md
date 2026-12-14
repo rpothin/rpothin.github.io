@@ -1,47 +1,51 @@
 ---
-title: Navigation Tips
+title: Reading Guide
+description: Find articles, explore ordered series, and keep documents open during your visit.
 ---
 
-# Navigation Tips
+# Reading Guide
 
-This site is designed to look and feel like **VS Code** — because, as software engineers, we spend most of our time in editors and terminals.
+This is a personal developer blog in a workspace inspired by the GitHub Copilot App. **Projects** are article series, the **Sessions** section contains the **Library** of published posts, and **Pinned** contains posts you choose to keep close during this visit. There are no agents running here, and article canvases are read-only.
 
-Here's how to find your way around.
+## Find an article
 
-## Explorer sidebar
+[Home](/) offers starting points, article series, and the latest posts. Reading Guide, About, Privacy, and RSS are available in the sidebar's top navigation. Find the resume through [About](/about).
 
-Click the **folder icon** in the activity bar (the narrow strip on the far left) to toggle the Explorer sidebar. It shows a single collapsible section:
+Open [Library](/library) in the sidebar's **Sessions** section to search and filter all posts. Select **Projects** to see all series, or select an individual project to open its Overview. Posts are kept in the Library rather than repeated in a long sidebar list.
 
-- **POSTS** — all blog posts, newest first. Posts originally published on another platform include a note at the top with a link to the original.
+The Library searches titles, descriptions, topics, and article text. Choose a project, topic, pinned filter, or sort order to narrow the list. Use **Details** to read a post's description. **Clear** resets all filters. Search supports Lunr query syntax as well as simple keywords.
 
-Click any title to open it as a tab, just like opening a file in your editor.
+Topic and sort changes are reflected in the URL, so you can share a filtered library or return to it using your browser history.
 
-## Search
+## Explore a series
 
-Click the **magnifying glass icon** in the activity bar to open the Search panel. Type a keyword and results will appear instantly — the index covers all posts and pages.
+[Projects](/series) group connected articles in an explicit reading order. Select a project in the sidebar to open its **Overview**, then expand **Articles** to explore the real posts. Each Overview has its own shareable link and a starting point. Articles link back to their Overview and to their previous and next installments.
 
-## Tabs
+## Open documents
 
-Every page you visit opens in a tab in the tab bar. You can:
+An individual project's **Overview** is a nonclosable surface while that project or one of its articles is selected. Any article in a series opens with its project Overview, including direct links and Library results. Standalone posts have no project Overview. The Library and articles open as closable canvases; supporting pages (About, Resume, Reading Guide, and Privacy) are tabless. Library stays open when you navigate elsewhere, retaining its last filters, until you close it. Closing the current canvas takes you to a neighboring canvas; closing the last returns to the selected project's Overview, or Home if there is no selected project. Closing an inactive canvas does not navigate away.
 
-- **Click a tab** to switch between open pages
-- **Close a tab** with the × button or by middle-clicking it
-- **Right-click a tab** for more options (Close Others, Close All)
-- **Navigate between tabs** using arrow keys when a tab is focused
+Open documents last only for this visit. Reloading does not restore the list, but it always opens the article or page in the address bar. Normal browser links, Back, Forward, and direct article links work independently of the document list.
 
-## Dark / Light theme
+Direct article links open with the Overview for their series. Navigating to Library, Home, or an unrelated supporting page clears the selected project context. Browser Back or Forward can reopen a URL even if its canvas was previously closed.
 
-Click the **sun/moon icon** at the bottom of the activity bar to switch between dark and light themes. Your preference is saved in your browser.
+## Pin a post
 
-## RSS feed
+Use the **Pin** button on a post row or its canvas header to add it to **Pinned**. The same button removes it. Pins are kept only in this page's memory and disappear on reload; they are not sent to a server or shared with another reader.
 
-Want to know when new posts are published? Subscribe to the [RSS feed](/rss.xml) in your favorite reader.
+## Small screens and themes
 
-## Keyboard navigation
+On a small screen, **Menu** opens a navigation drawer over the reading area. Close it with the visible close button, the backdrop, or Escape; keyboard focus stays in the drawer and returns to Menu when it closes. On desktop, the sidebar icon hides or restores the sidebar and focus moves to the corresponding show/hide control. The theme button beside the author identity switches between light and dark; your theme preference is saved in your browser.
 
-The site supports full keyboard navigation:
+## Keyboard and reading tools
 
-- **Tab** moves focus through interactive elements
-- **Skip to content** link appears on first Tab press to jump past the sidebar
-- **Arrow keys** navigate tabs in the tab bar
-- **Escape** closes context menus
+- **Tab** moves between links, filters, and close buttons. The first Tab reveals **Skip to content**.
+- Fixed surfaces and document tabs are ordinary navigation, not an editor tab widget. About, Resume, Reading Guide and Privacy do not create tabs.
+- Article content is read-only. **Print article** opens your browser's print dialog.
+- Code blocks have a **Copy** button. Images retain their descriptions and responsive sizing.
+- Articles with audio offer a player. Discussion links open GitHub Discussions in a new browser tab.
+- Your browser's Print command produces a reading-focused view without the navigation.
+
+## RSS
+
+Subscribe to the [RSS feed](/rss.xml) for new original posts. Historical migrated articles remain available in the library without being republished in the feed.

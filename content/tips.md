@@ -48,4 +48,4 @@ On a small screen, **Menu** opens a navigation drawer over the reading area. Clo
 
 ## RSS
 
-Subscribe to the [RSS feed](/rss.xml) for new original posts. Historical migrated articles remain available in the library without being republished in the feed.
+Subscribe to the [RSS feed](/rss.xml) for published posts, including historical migrated articles. When the expanded feed is first deployed, subscribers may discover 31 older posts as a one-time backfill.

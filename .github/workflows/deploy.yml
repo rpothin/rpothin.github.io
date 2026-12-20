@@ -48,19 +48,23 @@ jobs:
 
       - run: npm ci
 
-      - name: Build content
-        run: npx tsx scripts/build-content.ts
+      - name: Lint
+        run: npm run lint
+
+      - name: Build site
+        run: npm run build
+        env:
+          SITE_URL: https://rpothin.github.io
 
       - name: Validate RSS feed
         run: npx tsx scripts/validate-rss.ts
         env:
           SITE_URL: https://rpothin.github.io
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Build site
-        run: npx vite build
+      - name: Validate generated pages
+        run: npx tsx scripts/validate-pages.ts
+        env:
+          SITE_URL: https://rpothin.github.io
 
       - name: Upload artifact
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

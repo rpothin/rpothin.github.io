@@ -6,6 +6,9 @@ import { fromHighlighter } from "@shikijs/markdown-it/core";
 import { createHighlighterCore } from "shiki/core";
 import { createOnigurumaEngine } from "shiki/engine/oniguruma";
 import lunr from "lunr";
+import { getSiteUrl } from "./site-url";
+import { readSeries } from "./series";
+import { buildRss, readRssPreference } from "./rss";
 
 const CONTENT_DIR = path.resolve("content");
 const PUBLIC_DIR = path.resolve("public");
@@ -13,27 +16,6 @@ const OUTPUT_CONTENT_DIR = path.join(PUBLIC_DIR, "content");
 const LEGACY_ARCHIVE_META_PATH = path.join(PUBLIC_DIR, "archive-meta.json");
 
 const RSS_OUTPUT_PATH = path.join(PUBLIC_DIR, "rss.xml");
-const RSS_ITEM_LIMIT = 20;
-const DEFAULT_SITE_URL = "https://rpothin.github.io";
-
-function readDotEnvValue(key: string): string | null {
-  const envPath = path.resolve(".env");
-  if (!fs.existsSync(envPath)) return null;
-  const raw = fs.readFileSync(envPath, "utf-8");
-  for (const line of raw.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const match = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
-    if (!match) continue;
-    const k = match[1];
-    if (k !== key) continue;
-    let v = match[2] ?? "";
-    // strip surrounding quotes
-    v = v.replace(/^\s*['"]/, "").replace(/['"]\s*$/, "");
-    return v.trim();
-  }
-  return null;
-}
 
 interface TreeNode {
   name: string;
@@ -51,6 +33,7 @@ interface PostMeta {
   audioUrl?: string;
   originalUrl?: string;
   originalPlatform?: string;
+  includeInRss?: boolean;
 }
 
 interface DocEntry {
@@ -66,37 +49,6 @@ function stripHtml(html: string): string {
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-function normalizeSiteUrl(input: string): string {
-  const trimmed = input.trim().replace(/\/+$/, "");
-  return trimmed;
-}
-
-function xmlEscape(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
-function toRssPubDate(yyyyMmDd: string): string | null {
-  const value = (yyyyMmDd || "").trim();
-  if (!value) return null;
-  const d = new Date(`${value}T00:00:00.000Z`);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toUTCString();
-}
-
-function truncateText(text: string, maxLen: number): string {
-  const t = (text || "").replace(/\s+/g, " ").trim();
-  if (t.length <= maxLen) return t;
-  const slice = t.slice(0, Math.max(0, maxLen - 1));
-  const lastSpace = slice.lastIndexOf(" ");
-  const cut = lastSpace > 40 ? slice.slice(0, lastSpace) : slice;
-  return `${cut}…`;
 }
 
 function processGithubAlerts(html: string): string {
@@ -155,7 +107,7 @@ function processGithubAlerts(html: string): string {
 
 function injectCopyButtons(html: string): string {
   const copyButtonHtml =
-    '<button class="copy-button" type="button" title="Copy code" aria-label="Copy code to clipboard" aria-live="polite" onclick=\'(function(btn){var pre=btn.parentElement;var code=pre?pre.querySelector("code"):null;var text=code?code.textContent||"\':\'":"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){btn.textContent="Copied!";btn.setAttribute("aria-label","Code copied to clipboard");setTimeout(function(){btn.textContent="Copy";btn.setAttribute("aria-label","Copy code to clipboard");},2000);});}})(this)\'>Copy</button>';
+    '<button class="copy-button" type="button" title="Copy code" aria-label="Copy code to clipboard" aria-live="polite" onclick=\'(function(btn){var pre=btn.parentElement;var code=pre?pre.querySelector("code"):null;var text=code?code.textContent||"":"";if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){btn.textContent="Copied!";btn.setAttribute("aria-label","Code copied to clipboard");setTimeout(function(){btn.textContent="Copy";btn.setAttribute("aria-label","Copy code to clipboard");},2000);});}})(this)\'>Copy</button>';
 
   return html.replace(/<pre(\b[^>]*)><code/gi, `<pre$1>${copyButtonHtml}<code`);
 }
@@ -167,7 +119,7 @@ function collectMarkdownFiles(dir: string, basePath = ""): string[] {
     if (entry.isDirectory()) {
       files.push(...collectMarkdownFiles(path.join(dir, entry.name), rel));
     } else if (entry.name.endsWith(".md")) {
-      files.push(rel);
+      files.push(rel.split(path.sep).join("/"));
     }
   }
   return files;
@@ -198,7 +150,7 @@ function buildFileTree(files: string[]): TreeNode[] {
   const root: TreeNode[] = [];
 
   for (const filePath of files) {
-    const parts = filePath.replace(/\.md$/, "").split(path.sep);
+    const parts = filePath.replace(/\.md$/, "").split("/");
     let current = root;
 
     for (let i = 0; i < parts.length; i++) {
@@ -232,11 +184,7 @@ function buildFileTree(files: string[]): TreeNode[] {
 }
 
 async function main() {
-  const envSiteUrl =
-    (process.env.SITE_URL && process.env.SITE_URL.trim().length > 0
-      ? process.env.SITE_URL
-      : null) ?? readDotEnvValue("SITE_URL");
-  const siteUrl = normalizeSiteUrl(envSiteUrl || DEFAULT_SITE_URL);
+  const siteUrl = getSiteUrl();
   if (!/^https?:\/\//i.test(siteUrl)) {
     console.warn(
       `⚠️ SITE_URL looks unusual (expected http(s)://...). Using as-is: ${siteUrl}`,
@@ -343,6 +291,10 @@ async function main() {
       if (frontmatter.originalPlatform) {
         postMeta.originalPlatform = frontmatter.originalPlatform as string;
       }
+      const includeInRss = readRssPreference(frontmatter.includeInRss, postSlug);
+      if (includeInRss !== undefined) {
+        postMeta.includeInRss = includeInRss;
+      }
       postsMeta.push(postMeta);
     }
 
@@ -359,63 +311,8 @@ async function main() {
   // Sort posts by date descending
   postsMeta.sort((a, b) => b.date.localeCompare(a.date));
 
-  // Generate RSS feed (original posts only — exclude migrated posts that have originalUrl)
-  const rssPostsMeta = postsMeta.filter((p) => !p.originalUrl);
-
-  // Generate RSS feed (posts only)
-  const channelTitle = "Raphael Pothin - Developer Blog";
-  const channelLink = `${siteUrl}/`;
-  const channelDescription =
-    "Raphael Pothin's developer blog about Power Platform, GitHub, and open source";
-  const lastBuildDate = new Date().toUTCString();
-
-  const rssItemsXml = rssPostsMeta
-    .slice(0, RSS_ITEM_LIMIT)
-    .map((post) => {
-      const postUrl = `${siteUrl}/posts/${encodeURIComponent(post.slug)}`;
-      const pubDate = toRssPubDate(post.date);
-      const plainText = postPlainTextBySlug.get(post.slug) || "";
-      const summarySource =
-        post.description && post.description.trim().length > 0
-          ? post.description
-          : truncateText(plainText, 240);
-
-      const categories = (post.tags || [])
-        .filter((t) => typeof t === "string" && t.trim().length > 0)
-        .map((t) => `      <category>${xmlEscape(t.trim())}</category>`)
-        .join("\n");
-
-      return [
-        "    <item>",
-        `      <title>${xmlEscape(post.title || post.slug)}</title>`,
-        `      <link>${xmlEscape(postUrl)}</link>`,
-        `      <guid isPermaLink="true">${xmlEscape(postUrl)}</guid>`,
-        pubDate ? `      <pubDate>${xmlEscape(pubDate)}</pubDate>` : null,
-        `      <description>${xmlEscape(summarySource)}</description>`,
-        categories || null,
-        "    </item>",
-      ]
-        .filter((line): line is string => Boolean(line))
-        .join("\n");
-    })
-    .join("\n");
-
-  const rssXml = [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<rss version="2.0">',
-    "  <channel>",
-    `    <title>${xmlEscape(channelTitle)}</title>`,
-    `    <link>${xmlEscape(channelLink)}</link>`,
-    `    <description>${xmlEscape(channelDescription)}</description>`,
-    "    <language>en</language>",
-    `    <lastBuildDate>${xmlEscape(lastBuildDate)}</lastBuildDate>`,
-    rssItemsXml,
-    "  </channel>",
-    "</rss>",
-    "",
-  ].join("\n");
-
-  fs.writeFileSync(RSS_OUTPUT_PATH, rssXml, "utf-8");
+  const rss = buildRss(postsMeta, postPlainTextBySlug, siteUrl, new Date().toUTCString());
+  fs.writeFileSync(RSS_OUTPUT_PATH, rss.xml, "utf-8");
 
   // Build file tree
   const fileTree = buildFileTree(markdownFiles);
@@ -434,6 +331,15 @@ async function main() {
   });
 
   // Write output files
+  const seriesCatalog = readSeries(postsMeta);
+  const catalogScript = `window.__BLOG_CATALOG__=${JSON.stringify({ posts: postsMeta, series: seriesCatalog })
+    .replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029")};\n`;
+  fs.writeFileSync(path.join(PUBLIC_DIR, "catalog-data.js"), catalogScript, "utf-8");
+  fs.writeFileSync(
+    path.join(PUBLIC_DIR, "series.json"),
+    JSON.stringify(seriesCatalog, null, 2),
+    "utf-8",
+  );
   fs.writeFileSync(
     path.join(PUBLIC_DIR, "file-tree.json"),
     JSON.stringify(fileTree, null, 2),
@@ -458,8 +364,9 @@ async function main() {
   console.log(`✅ Generated file-tree.json`);
   console.log(`✅ Generated search-index.json`);
   console.log(`✅ Generated posts-meta.json with ${postsMeta.length} posts`);
+  console.log(`✅ Generated catalog-data.js for first-paint content`);
   console.log(
-    `✅ Generated rss.xml with ${Math.min(rssPostsMeta.length, RSS_ITEM_LIMIT)} posts`,
+    `✅ Generated rss.xml with ${rss.itemCount} posts`,
   );
 }
 

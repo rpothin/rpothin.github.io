@@ -24,3 +24,11 @@ export interface SearchResult {
   date: string;
   tags: string[];
 }
+
+export interface Series {
+  slug: string;
+  title: string;
+  description: string;
+  tag: string;
+  posts: string[];
+}

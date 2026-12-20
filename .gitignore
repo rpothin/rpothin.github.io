@@ -30,6 +30,8 @@ dist-ssr
 public/file-tree.json
 public/search-index.json
 public/posts-meta.json
+public/catalog-data.js
+public/series.json
 public/content/
 
 # Generated RSS feed
@@ -38,3 +40,8 @@ public/rss.xml
 # Temporary files
 temp
 plans
+
+# Local Ghostwriter working material
+/.ghostwriter/drafts/
+/.ghostwriter/transcripts/
+/.ghostwriter/attachments/

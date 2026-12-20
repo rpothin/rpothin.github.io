@@ -15,7 +15,7 @@ export function TipsPage({ onMeta }: TipsPageProps) {
         setHtml(content);
         const wordCount = content.replace(/<[^>]*>/g, " ").split(/\s+/).length;
         onMeta({
-          title: "Navigation Tips",
+          title: "Reading Guide",
           path: "tips",
           readingTime: Math.max(1, Math.round(wordCount / 200)),
         });
@@ -35,7 +35,7 @@ export function TipsPage({ onMeta }: TipsPageProps) {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-8">
+    <div className="supporting-document">
       <MarkdownRenderer html={html} />
     </div>
   );

@@ -1,231 +1,107 @@
-import { useState, useEffect, useRef } from "react";
-import type React from "react";
-import { useParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { Link, useParams } from "react-router";
 import { AudioPlayer } from "../components/AudioPlayer";
 import { MarkdownRenderer } from "../components/MarkdownRenderer";
+import { useCatalog } from "../hooks/useCatalog";
 import { REPOSITORY_DISCUSSIONS_URL } from "../config";
-import type { PostMeta } from "../types";
+import { Icon } from "../components/Icon";
+import { displayPostTitle } from "../workspace";
 
 interface PostPageProps {
-  onMeta: (meta: { title: string; path: string; readingTime: number }) => void;
-  scrollContainerRef?: React.RefObject<HTMLElement | null>;
+  onMeta: (meta: { title: string; path: string; readingTime: number; canvas?: "article" | "error" }) => void;
+  scrollContainerRef?: RefObject<HTMLElement | null>;
+  pinned: ReadonlySet<string>;
+  onTogglePin: (slug: string) => void;
 }
 
-export function PostPage({ onMeta, scrollContainerRef }: PostPageProps) {
-  const { slug } = useParams<{ slug: string }>();
-  const [html, setHtml] = useState("");
-  const [meta, setMeta] = useState<PostMeta | null>(null);
-  const [readingTime, setReadingTime] = useState<number | null>(null);
+export function PostPage({ onMeta, scrollContainerRef, pinned, onTogglePin }: PostPageProps) {
+  const { slug = "" } = useParams();
+  const { posts, series, loading, error: catalogError } = useCatalog();
+  const post = posts.find((entry) => entry.slug === slug);
+  const [content, setContent] = useState({ slug: "", html: "", error: "" });
+  const scrollPositions = useRef(new Map<string, number>());
+  const html = content.slug === slug ? content.html : "";
+  const readingTime = Math.max(1, Math.round(html.replace(/<[^>]*>/g, " ").split(/\s+/).length / 200));
 
-  // Persists scroll positions per slug across tab switches
-  const scrollPositions = useRef<Map<string, number>>(new Map());
-  // Holds the scroll position to apply once the incoming post's content loads
-  const pendingScroll = useRef<number>(0);
-
-  // When the slug changes: save the current position and set the pending
-  // position for the new slug (0 for a fresh post, saved value for a revisit)
   useEffect(() => {
-    pendingScroll.current = scrollPositions.current.get(slug ?? "") ?? 0;
-    return () => {
-      const container = scrollContainerRef?.current;
-      scrollPositions.current.set(
-        slug ?? "",
-        container ? container.scrollTop : window.scrollY,
-      );
-    };
+    if (!post) return;
+    const controller = new AbortController();
+    fetch(`/content/posts/${post.slug}.html`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Article request failed: ${response.status}`);
+        return response.text();
+      })
+      .then((html) => setContent({ slug: post.slug, html, error: "" }))
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          console.error(error);
+          setContent({ slug: post.slug, html: "", error: "Unable to load this article. Please reload to try again." });
+        }
+      });
+    return () => controller.abort();
+  }, [post]);
+
+  useEffect(() => {
+    if (loading || catalogError) return;
+    if (!post) {
+      onMeta({ title: `Article not found — ${slug}`, path: `/posts/${slug}`, readingTime: 0, canvas: "error" });
+      return;
+    }
+    const project = series.find((item) => item.posts.includes(post.slug));
+    onMeta({ title: displayPostTitle(post.title, project), path: `/posts/${post.slug}`, readingTime, canvas: "article" });
+  }, [post, series, slug, readingTime, loading, catalogError, onMeta]);
+
+  useEffect(() => {
+    const container = scrollContainerRef?.current;
+    if (html) container?.scrollTo(0, scrollPositions.current.get(slug) || 0);
+  }, [html, slug, scrollContainerRef]);
+
+  useEffect(() => {
+    const container = scrollContainerRef?.current;
+    const positions = scrollPositions.current;
+    return () => { if (container) positions.set(slug, container.scrollTop); };
   }, [slug, scrollContainerRef]);
 
-  // Apply the pending scroll position only after the new content has rendered
-  useEffect(() => {
-    if (!html) return;
-    const container = scrollContainerRef?.current;
-    if (container) {
-      container.scrollTo(0, pendingScroll.current);
-    } else {
-      window.scrollTo(0, pendingScroll.current);
-    }
-  }, [html, scrollContainerRef]);
-
-  const buildBadgeUrl = (
-    label: string,
-    message: string,
-    color: string,
-    logo?: string,
-  ) => {
-    const params = new URLSearchParams({
-      label,
-      message,
-      color,
-      style: "flat-square",
-    });
-    if (logo) {
-      params.set("logo", logo);
-      params.set("logoColor", "white");
-    }
-    return `https://img.shields.io/static/v1?${params.toString()}`;
-  };
-
-  useEffect(() => {
-    if (!slug) return;
-
-    fetch(`/content/posts/${slug}.html`)
-      .then((r) => r.text())
-      .then((content) => {
-        setHtml(content);
-        const wordCount = content.replace(/<[^>]*>/g, " ").split(/\s+/).length;
-        const readingTime = Math.max(1, Math.round(wordCount / 200));
-        setReadingTime(readingTime);
-
-        fetch("/posts-meta.json")
-          .then((r) => r.json())
-          .then((posts: PostMeta[]) => {
-            const post = posts.find((p) => p.slug === slug);
-            setMeta(post || null);
-            onMeta({
-              title: post?.title || slug,
-              path: `posts/${slug}`,
-              readingTime,
-            });
-          });
-      })
-      .catch(console.error);
-  }, [slug, onMeta]);
-
-  if (!html) {
-    return (
-      <div
-        className="flex items-center justify-center h-full"
-        style={{ color: "var(--vscode-tab-inactiveForeground)" }}
-      >
-        Loading...
-      </div>
-    );
-  }
-
-  // Remove the first h1 from rendered HTML since we display the title ourselves
-  const processedHtml = html.replace(/^\s*<h1[^>]*>.*?<\/h1>\s*/i, "");
-  const visibleTags = (meta?.tags || []).filter(
-    (tag) => !tag.startsWith("series-"),
-  );
+  const error = catalogError || (content.slug === slug ? content.error : "");
+  if (error) return <div className="library-page" role="alert">{error}</div>;
+  if (!loading && !post) return <div className="library-page not-found-page"><h1>Article not found</h1><p>No published article exists at <code>/posts/{slug}</code>.</p><div><Link to="/library">Open the Library</Link><Link to="/">Go to Home</Link></div></div>;
+  if (!post || !html) return <div className="library-page" role="status">Loading article…</div>;
+  const memberships = series.filter((item) => item.posts.includes(post.slug));
+  const title = displayPostTitle(post.title, memberships[0]);
+  const processedHtml = html.replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>\s*/i, "");
 
   return (
-    <div className="max-w-4xl mx-auto p-8">
-      {meta && (
-        <div className="mb-8">
-          <h1
-            className="text-3xl font-semibold mb-4"
-            style={{ color: "var(--vscode-editor-foreground)" }}
-          >
-            {meta.title}
-          </h1>
-          <div className="flex items-center gap-3 flex-wrap mb-4">
-            {meta.date && (
-              <img
-                src={buildBadgeUrl(
-                  "Published",
-                  new Date(meta.date + "T12:00:00").toLocaleDateString(
-                    "en-US",
-                    {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    },
-                  ),
-                  "007acc",
-                  "calendar",
-                )}
-                alt={`Published ${meta.date}`}
-                className="h-5 max-w-full"
-              />
-            )}
-            {readingTime && (
-              <img
-                src={buildBadgeUrl(
-                  "Reading",
-                  `${readingTime} min`,
-                  "2ecc71",
-                  "clock",
-                )}
-                alt={`${readingTime} min read`}
-                className="h-5 max-w-full"
-              />
-            )}
-            {visibleTags.length > 0 && (
-              <>
-                <span
-                  className="text-xs"
-                  style={{ color: "var(--vscode-descriptionForeground)" }}
-                >
-                  Tags
-                </span>
-                {visibleTags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="inline-flex items-center text-xs px-2 py-0.5 rounded"
-                    style={{ background: "#8e44ad", color: "white" }}
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </>
-            )}
-          </div>
-          {meta.originalUrl && meta.originalPlatform && (
-            <p
-              className="text-xs mt-1"
-              style={{ color: "var(--vscode-descriptionForeground)" }}
-            >
-              Originally published on{" "}
-              <a
-                href={meta.originalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "var(--vscode-textLink-foreground)" }}
-              >
-                {meta.originalPlatform}
-              </a>{" "}
-              · Migrated to this site as part of my writing history
-            </p>
-          )}
+    <div className="markdown-canvas">
+      <header className="canvas-header" aria-label="Article actions. The article is read-only."><Icon name="file" />
+        <button type="button" className={`icon-button ${pinned.has(post.slug) ? "is-pinned" : ""}`} aria-label={`${pinned.has(post.slug) ? "Unpin" : "Pin"} ${title}`} aria-pressed={pinned.has(post.slug)} onClick={() => onTogglePin(post.slug)}><Icon name="pin" /></button>
+        <button type="button" className="icon-button" aria-label="Print article" onClick={() => window.print()}><Icon name="print" /></button>
+      </header>
+      <article className="canvas-body">
+      <header className="post-header">
+        <h1>{title}</h1>
+        <div className="post-details">
+          <time dateTime={post.date}>{new Date(`${post.date}T12:00:00`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</time>
+          <span>{readingTime} min read</span>
         </div>
-      )}
-      {meta?.audioUrl && <AudioPlayer src={meta.audioUrl} title={meta.title} />}
+        <div className="post-topics">{post.tags.filter((tag) => !tag.startsWith("series-")).map((tag) => <Link key={tag} to={`/library?tag=${encodeURIComponent(tag)}`}>{tag.replaceAll("-", " ")}</Link>)}</div>
+        {memberships.map((item) => {
+          const index = item.posts.indexOf(post.slug);
+          return <nav className="post-series" key={item.slug} aria-label={`${item.title} reading order`}>
+            <Link to={`/series/${item.slug}`}>{item.title} · Article {index + 1} of {item.posts.length}</Link>
+            <div>{index > 0 && <Link to={`/posts/${item.posts[index - 1]}`}>← Previous article</Link>}{" "}{index < item.posts.length - 1 && <Link to={`/posts/${item.posts[index + 1]}`}>Next article →</Link>}</div>
+          </nav>;
+        })}
+        {post.originalUrl && post.originalPlatform && <p className="post-provenance">Originally published on <a href={post.originalUrl} target="_blank" rel="noopener noreferrer">{post.originalPlatform} (opens in new tab)</a> · Preserved as part of my writing history</p>}
+      </header>
+      {post.audioUrl && <AudioPlayer key={post.audioUrl} src={post.audioUrl} title={title} />}
       <MarkdownRenderer html={processedHtml} />
-      <section
-        aria-labelledby="post-discussions-heading"
-        className="mt-10 rounded-md p-5"
-        style={{
-          background: "var(--vscode-sideBar-background)",
-          border: "1px solid var(--vscode-badge-background)",
-        }}
-      >
-        <h2
-          id="post-discussions-heading"
-          className="text-base font-semibold mb-2"
-          style={{ color: "var(--vscode-editor-foreground)" }}
-        >
-          Questions, comments, or feedback?
-        </h2>
-        <p
-          className="text-sm mb-4"
-          style={{ color: "var(--vscode-tab-inactiveForeground)" }}
-        >
-          If this post sparked an idea or a question, join the conversation in
-          the repository discussions.
-        </p>
-        <a
-          href={REPOSITORY_DISCUSSIONS_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded px-3 py-2 text-sm font-medium no-underline hover:underline"
-          style={{
-            background: "var(--vscode-statusBar-background)",
-            color: "var(--vscode-statusBar-foreground)",
-          }}
-        >
-          Visit GitHub Discussions (opens in new tab)
-        </a>
+      <section aria-labelledby="post-discussions-heading" className="mt-10 rounded-md p-5" style={{ background: "var(--vscode-sideBar-background)", border: "1px solid var(--reader-border)" }}>
+        <h2 id="post-discussions-heading" className="text-base font-semibold mb-2">Questions, comments, or feedback?</h2>
+        <p className="text-sm mb-4" style={{ color: "var(--reader-muted)" }}>If this post sparked an idea or a question, join the conversation in the repository discussions.</p>
+        <a href={REPOSITORY_DISCUSSIONS_URL} target="_blank" rel="noopener noreferrer" style={{ color: "var(--reader-accent)" }}>Visit GitHub Discussions (opens in new tab)</a>
       </section>
+      </article>
     </div>
   );
 }

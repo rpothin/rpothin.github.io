@@ -147,6 +147,12 @@ If `SITE_URL` is not set, the generator falls back to `https://rpothin.github.io
 └── .github/workflows/    # CI/CD pipeline
 ```
 
+## Feedback
+
+Use [Discussions](https://github.com/rpothin/rpothin.github.io/discussions) for questions, ideas, feedback, and suggested corrections about the blog. Issues are not used for this repository; I make any resulting updates through my own pull requests.
+
+To report a security vulnerability privately, follow the [security policy](SECURITY.md).
+
 ## License
 
 [MIT](LICENSE)

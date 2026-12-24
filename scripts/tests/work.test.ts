@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validateWork } from "../work";
 import type { PostMeta, Series } from "../../src/types";
+import { filterWorkItems, workDetailUrl, workFilter, workItems, workListUrl } from "../../src/workItems";
 
 const posts: PostMeta[] = [{ slug: "related-post", title: "Post", date: "2026-01-01", tags: [], description: "Post" }];
 const series: Series[] = [{ slug: "related-series", title: "Series", description: "Series", tag: "series-related", posts: [] }];
@@ -46,4 +47,27 @@ test("rejects missing required strings and invalid references", () => {
   assert.throws(() => validateWork([{ ...collection, relatedPosts: ["missing-post"] }], posts, series), /unknown item/);
   assert.throws(() => validateWork([{ ...collection, relatedSeries: ["missing-series"] }], posts, series), /unknown item/);
   assert.throws(() => validateWork([{ ...collection, relatedPosts: ["related-post", "related-post"] }], posts, series), /duplicate reference/);
+});
+
+test("Work filters distinguish collections, projects, modules and sessions", () => {
+  const project = { ...collection, slug: "project", title: "Standalone project", entries: [] };
+  const talks = { ...collection, slug: "talks", title: "Presentations", entries: [{ ...entry, slug: "session", kind: "talk", title: "Example session", event: "Community Day", language: "French" }] };
+  const items = workItems(validateWork([collection, project, talks], posts, series));
+  assert.deepEqual(filterWorkItems(items, "projects", "").map((item) => item.title), ["Standalone project"]);
+  assert.deepEqual(filterWorkItems(items, "collections", "").map((item) => item.title), ["Example", "Presentations"]);
+  assert.deepEqual(filterWorkItems(items, "modules", "").map((item) => item.title), ["Example module"]);
+  assert.deepEqual(filterWorkItems(items, "talks", "community day").map((item) => item.title), ["Example session"]);
+  assert.equal(filterWorkItems(items, "all", "not present").length, 0);
+  assert.equal(filterWorkItems(items, workFilter("invalid"), "").length, 0);
+  assert.equal(workFilter(null), "all");
+});
+
+test("Work detail links retain list filters and existing entry fragments", () => {
+  const items = workItems(validateWork([collection], posts, series));
+  const module = items.find((item) => item.entry);
+  assert.ok(module);
+  assert.equal(workDetailUrl(module), "/work/example#example-module");
+  assert.equal(workDetailUrl(module, "?type=modules&q=example"), "/work/example?type=modules&q=example#example-module");
+  assert.equal(workDetailUrl(items[0], "?q=example"), "/work/example?q=example");
+  assert.equal(workListUrl("?type=modules&q=example"), "/work?type=modules&q=example");
 });

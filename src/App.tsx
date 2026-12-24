@@ -123,6 +123,18 @@ function AppLayout() {
     } else focusRoute();
   }, [location.pathname, menuOpen, route]);
 
+  useEffect(() => {
+    if (!route.startsWith("/work/") || !location.hash || location.hash === "#main-content") return;
+    const skip = document.querySelector<HTMLAnchorElement>('a[href="#main-content"]');
+    function skipToMain(event: MouseEvent) {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      mainRef.current?.focus();
+    }
+    skip?.addEventListener("click", skipToMain);
+    return () => skip?.removeEventListener("click", skipToMain);
+  }, [location.hash, route]);
+
   const handleMeta = useCallback((meta: { title: string; path: string; readingTime: number; search?: string; canvas?: CanvasKind }) => {
     const canvas = meta.canvas ?? canvasKindForRoute(meta.path);
     if (canvas === "library") {

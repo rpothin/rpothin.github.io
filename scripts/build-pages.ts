@@ -6,6 +6,8 @@ import { readSeries } from "./series";
 import type { PostMeta } from "../src/types";
 import { seriesMetadata } from "../src/seriesMetadata";
 import { displayPostTitle } from "../src/workspace";
+import { readWork } from "./work";
+import type { WorkCollection, WorkLink } from "../src/workTypes";
 
 interface Post {
   slug: string;
@@ -19,12 +21,29 @@ const siteUrl = getSiteUrl();
 const template = fs.readFileSync(path.join(dist, "index.html"), "utf-8");
 const posts: (Post & PostMeta)[] = JSON.parse(fs.readFileSync(path.join(dist, "posts-meta.json"), "utf-8"));
 const series = readSeries(posts);
+const work = readWork(posts, series);
 const siteTitle = "Raphael Pothin - Developer Blog";
 const siteDescription = "Raphael Pothin's developer blog about Power Platform, GitHub, and open source";
 
 function escapeHtml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;")
     .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function resourceLinks(links: WorkLink[]): string {
+  return links.length ? `<ul>${links.map((link) => `<li><a href="${escapeHtml(link.url)}">${escapeHtml(link.label)}</a></li>`).join("")}</ul>` : "";
+}
+
+function workContent(item: WorkCollection): string {
+  const entries = item.entries.map((entry) => {
+    const metadata = [entry.event, entry.dateLabel, entry.language, entry.attribution].filter(Boolean).join(" · ");
+    return `<li><article id="${escapeHtml(entry.slug)}"><h3><a href="#${escapeHtml(entry.slug)}">${escapeHtml(entry.title)}</a></h3>${metadata ? `<p>${escapeHtml(metadata)}</p>` : ""}<p>${escapeHtml(entry.summary)}</p>${entry.notes ? `<p>${escapeHtml(entry.notes)}</p>` : ""}${resourceLinks(entry.links)}</article></li>`;
+  }).join("");
+  const related = [
+    ...item.relatedSeries.map((slug) => `<li><a href="/series/${slug}/">${escapeHtml(series.find((entry) => entry.slug === slug)!.title)} (article series)</a></li>`),
+    ...item.relatedPosts.map((slug) => `<li><a href="/posts/${slug}/">${escapeHtml(posts.find((entry) => entry.slug === slug)!.title)}</a></li>`),
+  ].join("");
+  return `<nav aria-label="Work navigation"><a href="/work/">All work</a></nav><h1>${escapeHtml(item.title)}</h1><p>${escapeHtml(item.description)}</p>${resourceLinks(item.links)}${entries ? `<h2>${item.entries[0].kind === "module" ? "Modules" : "Sessions"}</h2><ul>${entries}</ul>` : ""}${related ? `<h2>Related reading</h2><ul>${related}</ul>` : ""}`;
 }
 
 interface Page {
@@ -95,7 +114,7 @@ const pages: Page[] = [
     route: "/",
     title: siteTitle,
     description: siteDescription,
-    content: `<h1>What will you explore?</h1><p>${escapeHtml(siteDescription)}</p><ul><li><a href="/library/">Browse all posts</a></li><li><a href="/series/">Follow a series</a></li><li><a href="/about/">Meet the author</a></li></ul>`,
+    content: `<h1>What will you explore?</h1><p>${escapeHtml(siteDescription)}</p><ul><li><a href="/library/">Browse all posts</a></li><li><a href="/series/">Follow a series</a></li><li><a href="/work/">Explore work</a></li><li><a href="/about/">Meet the author</a></li></ul>`,
   },
   {
     route: "/library/",
@@ -113,6 +132,24 @@ const pages: Page[] = [
       content: fs.readFileSync(path.join(dist, "content", `${slug}.html`), "utf-8"),
     };
   }),
+  {
+    route: "/search/",
+    title: "Search",
+    description: "Search articles, series, open-source projects, modules and talks.",
+    content: `<h1>Search</h1><p>Search across articles, series and work. Search requires JavaScript.</p><ul><li><a href="/library/">Browse the Library</a></li><li><a href="/work/">Browse Work</a></li></ul>`,
+  },
+  {
+    route: "/work/",
+    title: "Work",
+    description: "Open-source projects, infrastructure tools, and presentations.",
+    content: `<h1>Work</h1><p>Open-source projects, infrastructure tools, and presentations.</p><ul>${work.map((item) => `<li><a href="/work/${item.slug}/">${escapeHtml(item.title)}</a><p>${escapeHtml(item.summary)}</p></li>`).join("")}</ul>`,
+  },
+  ...work.map((item) => ({
+    route: `/work/${item.slug}/`,
+    title: item.title,
+    description: item.summary,
+    content: workContent(item),
+  })),
   {
     route: "/series/",
     title: "Series",

@@ -8,6 +8,8 @@ import { readSeries } from "./series";
 import type { PostMeta } from "../src/types";
 import { seriesMetadata } from "../src/seriesMetadata";
 import { displayPostTitle } from "../src/workspace";
+import { readWork } from "./work";
+import { globalSearchDocuments } from "../src/globalSearch";
 
 interface Post {
   slug: string;
@@ -20,12 +22,17 @@ const dist = path.resolve("dist");
 const siteUrl = getSiteUrl();
 const posts: (Post & PostMeta)[] = JSON.parse(fs.readFileSync(path.join(dist, "posts-meta.json"), "utf-8"));
 const series = readSeries(posts);
+const work = readWork(posts, series);
 assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dist, "series.json"), "utf-8")), series);
+assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dist, "work.json"), "utf-8")), work);
 const catalogScript = fs.readFileSync(path.join(dist, "catalog-data.js"), "utf-8");
 assert(!catalogScript.includes("</script"), "Catalog data must not be able to close its script element");
-const catalogContext = { window: {} as { __BLOG_CATALOG__?: { posts: Post[]; series: typeof series } } };
+const catalogContext = { window: {} as { __BLOG_CATALOG__?: { posts: Post[]; series: typeof series; work: typeof work } } };
 vm.runInNewContext(catalogScript, catalogContext);
-assert.deepEqual(JSON.parse(JSON.stringify(catalogContext.window.__BLOG_CATALOG__)), { posts, series }, "First-paint catalog must match generated static content");
+assert.deepEqual(JSON.parse(JSON.stringify(catalogContext.window.__BLOG_CATALOG__)), { posts, series, work }, "First-paint catalog must match generated static content");
+const searchDocuments = JSON.parse(fs.readFileSync(path.join(dist, "global-search-documents.json"), "utf-8"));
+const expectedSearchDocuments = globalSearchDocuments(posts, series, work, new Map()).map(({ id, title, description, kind }) => ({ id, title, description, kind }));
+assert.deepEqual(searchDocuments, expectedSearchDocuments, "Global search destinations must match the catalog");
 const sitemap = fs.readFileSync(path.join(dist, "sitemap.xml"), "utf-8");
 const imageUrl = new URL(`${siteUrl}/github-avatar.png`);
 assert(["http:", "https:"].includes(imageUrl.protocol), "Social image URL must be absolute HTTP(S)");
@@ -44,6 +51,11 @@ const pageMetadata = new Map<string, { title: string; description: string }>([
       description: String(source.data.description || siteDescription),
     }];
   }),
+  ["/search/", { title: `Search | ${siteTitle}`, description: "Search articles, series, open-source projects, modules and talks." }],
+  ["/work/", { title: `Work | ${siteTitle}`, description: "Open-source projects, infrastructure tools, and presentations." }],
+  ...work.map((item): [string, { title: string; description: string }] => [
+    `/work/${item.slug}/`, { title: `${item.title} | ${siteTitle}`, description: item.summary },
+  ]),
   ...posts.map((post): [string, { title: string; description: string }] => [
     `/posts/${encodeURIComponent(post.slug)}/`,
     { title: `${post.title} | ${siteTitle}`, description: post.description },
@@ -53,11 +65,12 @@ const pageMetadata = new Map<string, { title: string; description: string }>([
     `/series/${item.slug}/`, { title: `${item.title} | ${siteTitle}`, description: item.description },
   ]),
 ]);
-const urls = ["/", "/library/", "/about/", "/privacy/", "/tips/", "/resume/", "/series/", ...series.map((item) => `/series/${item.slug}/`), ...posts.map((post) => `/posts/${encodeURIComponent(post.slug)}/`)];
+const urls = ["/", "/library/", "/about/", "/privacy/", "/tips/", "/resume/", "/search/", "/work/", ...work.map((item) => `/work/${item.slug}/`), "/series/", ...series.map((item) => `/series/${item.slug}/`), ...posts.map((post) => `/posts/${encodeURIComponent(post.slug)}/`)];
 const homeHtml = fs.readFileSync(path.join(dist, "index.html"), "utf-8");
 const libraryHtml = fs.readFileSync(path.join(dist, "library", "index.html"), "utf-8");
 const homeAliasHtml = fs.readFileSync(path.join(dist, "home", "index.html"), "utf-8");
 assert(homeHtml.includes("<h1>What will you explore?</h1>") && homeHtml.includes('href="/library/"'), "Root must contain Home and link to Library");
+assert(homeHtml.includes('href="/work/"'), "Root must link to Work");
 assert(libraryHtml.includes("<h1>Library</h1>") && posts.every((post) => libraryHtml.includes(`href="/posts/${encodeURIComponent(post.slug)}/"`)), "Library must contain all published posts");
 assert(homeAliasHtml.includes(`<link data-page-seo rel="canonical" href="${escapeHtml(`${siteUrl}/`)}">`), "Home alias must canonicalize to root");
 assert(homeAliasHtml.includes("<h1>What will you explore?</h1>"), "Home alias must retain crawlable Home content");
@@ -69,6 +82,17 @@ const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => mat
 assert.deepEqual(locations, urls.map((url) => escapeHtml(`${siteUrl}${url}`)));
 assert.equal(new Set(locations).size, locations.length, "Duplicate sitemap URL");
 assert(!/ &|&(?!(?:amp|lt|gt|quot|#39);)/.test(sitemap), "Unescaped XML entity");
+
+for (const item of work) {
+  const html = fs.readFileSync(path.join(dist, "work", item.slug, "index.html"), "utf-8");
+  assert(html.includes(`<h1>${escapeHtml(item.title)}</h1>`), `Missing collection title: ${item.slug}`);
+  assert(html.includes(escapeHtml(item.description)), `Missing collection description: ${item.slug}`);
+  for (const entry of item.entries) {
+    assert(html.includes(`id="${entry.slug}"`), `Missing deep-link target: ${item.slug}#${entry.slug}`);
+    assert(html.includes(escapeHtml(entry.title)), `Missing entry title: ${entry.slug}`);
+    for (const link of entry.links) assert(html.includes(`href="${escapeHtml(link.url)}"`), `Missing entry resource: ${entry.slug}`);
+  }
+}
 
 for (const route of urls) {
   const relativePath = route.slice(1).replace(/\/$/, "");

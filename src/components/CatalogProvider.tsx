@@ -3,10 +3,11 @@ import type { ReactNode } from "react";
 import type { PostMeta, Series } from "../types";
 import { CatalogContext } from "../hooks/useCatalog";
 import type { Catalog } from "../hooks/useCatalog";
+import type { WorkCollection } from "../workTypes";
 
 declare global {
   interface Window {
-    __BLOG_CATALOG__?: { posts: PostMeta[]; series: Series[] };
+    __BLOG_CATALOG__?: { posts: PostMeta[]; series: Series[]; work: WorkCollection[] };
   }
 }
 
@@ -15,7 +16,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     const embedded = window.__BLOG_CATALOG__;
     return embedded
       ? { ...embedded, loading: false, error: "" }
-      : { posts: [], series: [], loading: true, error: "" };
+      : { posts: [], series: [], work: [], loading: true, error: "" };
   });
   useEffect(() => {
     if (window.__BLOG_CATALOG__) return;
@@ -25,12 +26,12 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error(`Unable to load ${url}: ${response.status}`);
       return response.json();
     };
-    Promise.all([load("/posts-meta.json"), load("/series.json")])
-      .then(([posts, series]: [PostMeta[], Series[]]) => setCatalog({ posts, series, loading: false, error: "" }))
+    Promise.all([load("/posts-meta.json"), load("/series.json"), load("/work.json")])
+      .then(([posts, series, work]: [PostMeta[], Series[], WorkCollection[]]) => setCatalog({ posts, series, work, loading: false, error: "" }))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           console.error(error);
-          setCatalog({ posts: [], series: [], loading: false, error: "Unable to load the article library. Please reload to try again." });
+          setCatalog({ posts: [], series: [], work: [], loading: false, error: "Unable to load the site catalog. Please reload to try again." });
         }
       });
     return () => controller.abort();

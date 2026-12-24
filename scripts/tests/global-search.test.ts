@@ -1,0 +1,34 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import lunr from "lunr";
+import { globalSearchDocuments } from "../../src/globalSearch";
+import type { PostMeta, Series } from "../../src/types";
+import type { WorkCollection } from "../../src/workTypes";
+
+test("global search distinguishes articles, series, collections and grouped entry destinations", () => {
+  const posts: PostMeta[] = [{ slug: "first", title: "First article", description: "An article", date: "2026-01-01", tags: [] }];
+  const series: Series[] = [{ slug: "journey", title: "Journey", description: "A series", tag: "series-journey", posts: ["first"] }];
+  const work: WorkCollection[] = [
+    { slug: "modules", title: "Modules", summary: "Infrastructure", description: "Tools", links: [], relatedPosts: [], relatedSeries: [], entries: [
+      { slug: "res-tenantsettings", title: "Tenant module", summary: "A module", kind: "module", links: [] },
+    ] },
+    { slug: "talks", title: "Talks", summary: "Events", description: "Sessions", links: [], relatedPosts: [], relatedSeries: [], entries: [
+      { slug: "two", title: "Governance talk", summary: "A session", kind: "talk", links: [], event: "Community event" },
+    ] },
+    { slug: "hub", title: "Community hub", summary: "A project", description: "Discovery", links: [], relatedPosts: [], relatedSeries: [], entries: [] },
+  ];
+  const documents = globalSearchDocuments(posts, series, work, new Map([["first", "distinctive body"]]));
+  assert.deepEqual(documents.map(({ id, kind }) => [id, kind]), [
+    ["/posts/first", "Article"], ["/series/journey", "Article series"], ["/work/modules", "Work collection"],
+    ["/work/modules#res-tenantsettings", "Terraform module"], ["/work/talks", "Work collection"], ["/work/talks#two", "Talk session"],
+    ["/work/hub", "Portfolio project"],
+  ]);
+  const index = lunr(function () {
+    this.ref("id"); this.field("title"); this.field("description"); this.field("content");
+    for (const document of documents) this.add(document);
+  });
+  assert.equal(index.search("distinctive")[0].ref, "/posts/first");
+  assert.equal(index.search("tenant")[0].ref, "/work/modules#res-tenantsettings");
+  assert.equal(index.search("res-tenantsettings")[0].ref, "/work/modules#res-tenantsettings");
+  assert.equal(index.search("governance")[0].ref, "/work/talks#two");
+});

@@ -161,7 +161,7 @@
 .start-heading > .workspace-icon { width: 40px; height: 40px; color: var(--reader-muted); margin-bottom: 18px; }
 .start-heading h1 { font-size: 28px; font-weight: 600; margin-bottom: 10px; }
 .start-heading p { color: var(--reader-muted); line-height: 1.7; }
-.start-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 40px; }
+.start-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 16px; margin-bottom: 40px; }
 .start-actions > a { display: grid; gap: 12px; padding: 22px; border: 1px solid var(--reader-border); border-radius: 10px; color: inherit; text-decoration: none; }
 .start-actions > a:hover { background: var(--vscode-list-hoverBackground); }
 .start-actions span, .start-projects small { color: var(--reader-muted); font-size: 13px; line-height: 1.6; }
@@ -172,6 +172,18 @@
 .start-projects a:hover, .start-latest a:hover { background: var(--vscode-list-hoverBackground); }
 .start-projects small { display: block; margin-top: 6px; }
 .start-latest time { margin-left: auto; font-size: 12px; color: var(--reader-muted); white-space: nowrap; }
+.work-surface > nav { margin: 0 6px 20px; font-size: 13px; }
+.work-surface a { color: var(--reader-accent); }
+.work-surface h2 { font-size: 16px; font-weight: 600; margin: 26px 6px 12px; }
+.work-links { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 12px 0 0; font-size: 13px; }
+.work-entries { list-style: none; padding: 0; margin: 0; }
+.work-entry { padding: 18px 12px; border-bottom: 1px solid var(--reader-border); scroll-margin-top: 16px; overflow-wrap: anywhere; }
+.work-entry h3 { font-size: 15px; font-weight: 600; }
+.work-entry h3 a { color: inherit; text-decoration: none; }
+.work-entry h3 a:hover { text-decoration: underline; }
+.work-entry p { margin-top: 7px; color: var(--reader-muted); line-height: 1.7; max-width: 90ch; }
+.work-entry .work-entry-meta { font-size: 12px; }
+.work-related ul { margin: 0 6px; padding-left: 20px; line-height: 2; }
 @media (max-width: 1100px) {
   .reader-sidebar { width: 260px; }
   .sessions-table .session-name-column { width: 52%; }

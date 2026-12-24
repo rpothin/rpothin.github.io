@@ -1,0 +1,547 @@
+[
+  {
+    "slug": "terraform-modules",
+    "title": "Terraform modules",
+    "summary": "Reusable Terraform modules for Power Platform and GitHub infrastructure.",
+    "description": "A curated set of Terraform modules maintained in this portfolio. These are independent community projects, not Microsoft Azure Verified Modules or official Microsoft certifications. Review each module's README, provider constraints, and caveats before using it.",
+    "links": [
+      { "label": "Terraform Registry", "url": "https://registry.terraform.io/namespaces/rpothin" },
+      { "label": "Source repositories", "url": "https://github.com/rpothin?tab=repositories&q=terraform-" }
+    ],
+    "entries": [
+      {
+        "slug": "github-res-repository",
+        "title": "GitHub repository",
+        "summary": "Terraform resources for managing a GitHub repository.",
+        "kind": "module",
+        "links": [
+          { "label": "Source", "url": "https://github.com/rpothin/terraform-github-res-repository" },
+          { "label": "Terraform Registry", "url": "https://registry.terraform.io/modules/rpothin/res-repository/github/latest" }
+        ]
+      },
+      {
+        "slug": "ptn-enterprisepolicy-networkinjection",
+        "title": "Enterprise policy network injection",
+        "summary": "Configures Power Platform enterprise policy resources for network injection, including the managed environment and its network security group egress rules.",
+        "kind": "module",
+        "links": [
+          { "label": "Source", "url": "https://github.com/rpothin/terraform-powerplatform-ptn-enterprisepolicy-networkinjection" },
+          { "label": "Terraform Registry", "url": "https://registry.terraform.io/modules/rpothin/ptn-enterprisepolicy-networkinjection/powerplatform/latest" }
+        ],
+        "notes": "Review the README for network-injection prerequisites and its Managed Environments and NSG egress configuration."
+      },
+      {
+        "slug": "ptn-environmentgroup",
+        "title": "Environment group",
+        "summary": "Terraform module for configuring a Power Platform environment group and its associated governance settings.",
+        "kind": "module",
+        "links": [
+          { "label": "Source", "url": "https://github.com/rpothin/terraform-powerplatform-ptn-environmentgroup" },
+          { "label": "Terraform Registry", "url": "https://registry.terraform.io/modules/rpothin/ptn-environmentgroup/powerplatform/latest" }
+        ],
+        "notes": "The module README documents provider 4.1.0 issues; check the current guidance before selecting a provider version."
+      },
+      {
+        "slug": "ptn-environmentgroup-vnetintegration",
+        "title": "Environment group VNet integration",
+        "summary": "Terraform module for connecting Power Platform environment group governance with virtual network integration.",
+        "kind": "module",
+        "links": [
+          { "label": "Source", "url": "https://github.com/rpothin/terraform-powerplatform-ptn-environmentgroup-vnetintegration" },
+          { "label": "Terraform Registry", "url": "https://registry.terraform.io/modules/rpothin/ptn-environmentgroup-vnetintegration/powerplatform/latest" }
+        ],
+        "notes": "The module README documents provider 4.1.0 issues; check the current guidance before selecting a provider version."
+      },
+      {
+        "slug": "res-deploymentpipeline",
+        "title": "Deployment pipeline",
+        "summary": "Reusable Terraform resource configuration for a Power Platform deployment pipeline.",
+        "kind": "module",
+        "links": [
+          { "label": "Source", "url": "https://github.com/rpothin/terraform-powerplatform-res-deploymentpipeline" },
+          { "label": "Terraform Registry", "url": "https://registry.terraform.io/modules/rpothin/res-deploymentpipeline/powerplatform/latest" }
+        ]
+      },
+      {
+        "slug": "res-dlppolicy",
+        "title": "Data loss prevention policy",
+        "summary": "Reusable Terraform resource configuration for a Power Platform data loss prevention policy.",
+        "kind": "module",
+        "links": [
+          { "label": "Source", "url": "https://github.com/rpothin/terraform-powerplatform-res-dlppolicy" },
+          { "label": "Terraform Registry", "url": "https://registry.terraform.io/modules/rpothin/res-dlppolicy/powerplatform/latest" }
+        ]
+      },
+      {
+        "slug": "res-environment",
+        "title": "Environment",
+        "summary": "Reusable Terraform resource configuration for a Power Platform environment.",
+        "kind": "module",
+        "links": [
+          { "label": "Source", "url": "https://github.com/rpothin/terraform-powerplatform-res-environment" },
+          { "label": "Terraform Registry", "url": "https://registry.terraform.io/modules/rpothin/res-environment/powerplatform/latest" }
+        ],
+        "notes": "The module README documents provider 4.1.0 issues; check the current guidance before selecting a provider version."
+      },
+      {
+        "slug": "res-tenantsettings",
+        "title": "Tenant settings",
+        "summary": "Reusable Terraform resource configuration for Power Platform tenant settings.",
+        "kind": "module",
+        "links": [
+          { "label": "Source", "url": "https://github.com/rpothin/terraform-powerplatform-res-tenantsettings" },
+          { "label": "Terraform Registry", "url": "https://registry.terraform.io/modules/rpothin/res-tenantsettings/powerplatform/latest" }
+        ]
+      },
+      {
+        "slug": "utl-dlppolicy-replicator",
+        "title": "DLP policy replicator",
+        "summary": "Utility module for replicating Power Platform data loss prevention policy configuration.",
+        "kind": "module",
+        "links": [
+          { "label": "Source", "url": "https://github.com/rpothin/terraform-powerplatform-utl-dlppolicy-replicator" },
+          { "label": "Terraform Registry", "url": "https://registry.terraform.io/modules/rpothin/utl-dlppolicy-replicator/powerplatform/latest" }
+        ]
+      }
+    ],
+    "relatedPosts": ["01-a-light-at-the-end-of-the-tunnel", "05-virtual-network-integration"],
+    "relatedSeries": ["infrastructure-as-code-journey"]
+  },
+  {
+    "slug": "pulumi-provider",
+    "title": "Pulumi provider",
+    "summary": "An experimental community Pulumi provider for Power Platform.",
+    "description": "An experimental custom provider project exploring Power Platform management with Pulumi. Its package listing and registry coverage are partial; treat it as an evolving project and consult the repository before relying on any particular resource.",
+    "links": [
+      { "label": "GitHub repository", "url": "https://github.com/rpothin/pulumi-powerplatform" },
+      { "label": "Python package", "url": "https://pypi.org/project/rpothin-powerplatform/" }
+    ],
+    "entries": [],
+    "relatedPosts": ["01-a-light-at-the-end-of-the-tunnel"],
+    "relatedSeries": ["infrastructure-as-code-journey"]
+  },
+  {
+    "slug": "power-platform-open-source-hub",
+    "title": "Power Platform Open-Source Hub",
+    "summary": "A community discovery hub for open-source Power Platform projects.",
+    "description": "A community-curated place to discover open-source projects related to Power Platform. Listed projects retain their own maintainers and ownership; the hub is a discovery resource, not a claim that the projects share an owner or support model.",
+    "links": [
+      { "label": "Hub website", "url": "https://rpothin.github.io/PowerPlatform-OpenSource-Hub/" },
+      { "label": "GitHub repository", "url": "https://github.com/rpothin/PowerPlatform-OpenSource-Hub" }
+    ],
+    "entries": [],
+    "relatedPosts": ["tracking-changes-in-open-source-projects"],
+    "relatedSeries": []
+  },
+  {
+    "slug": "gh-template",
+    "title": "gh-template",
+    "summary": "A GitHub CLI extension to capture, provision, audit, and sync repository configuration.",
+    "description": "A GitHub CLI extension for capturing repository configuration, provisioning repositories from it, auditing configuration, and syncing changes. The repository is the source of truth for installation instructions and supported commands.",
+    "links": [
+      { "label": "GitHub repository", "url": "https://github.com/rpothin/gh-template" }
+    ],
+    "entries": [],
+    "relatedPosts": ["the-future-of-power-platform-solution-export-to-repository-is-here"],
+    "relatedSeries": []
+  },
+  {
+    "slug": "talks",
+    "title": "Talks and workshops",
+    "summary": "Conference talks, workshops, and panels about Power Platform, governance, security, and developer experience.",
+    "description": "A curated index of presentation sessions and workshops. Date labels explicitly identify either the archive directory date or verified event dates; they are not asserted to be individual session dates. Links point to session materials, demonstrations, demos, or the relevant event README. Hack4Good 2020 is an entry in the source archive but is a non-talk project, so it is intentionally excluded.",
+    "links": [
+      { "label": "Presentation source archive", "url": "https://github.com/rpothin/Presentations" }
+    ],
+    "entries": [
+      {
+        "slug": "2020-tampa-help-panes",
+        "title": "Improve user adoption with Help Panes in model-driven apps",
+        "summary": "Session on improving user adoption using Help Panes in model-driven apps.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2020-02-22",
+        "event": "365 Power Up Saturday — Tampa",
+        "links": [
+          { "label": "Session demonstration video", "url": "https://youtu.be/HSXHwQzDY4o" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20200222_365PowerUp_Tampa/ImproveUserAdoptionWithHelpPanesInModelDrivenApps/README.md" }
+        ]
+      },
+      {
+        "slug": "2020-tampa-talent-onboard",
+        "title": "Replace Dynamics 365 Talent: Onboard with the Power Platform",
+        "summary": "Session demonstrating a Power Platform replacement for Dynamics 365 Talent: Onboard.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2020-02-22",
+        "event": "365 Power Up Saturday — Tampa",
+        "links": [
+          { "label": "Session demonstration video", "url": "https://youtu.be/5NzWXyQnMfM" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20200222_365PowerUp_Tampa/ReplaceDynamics365TalentOnboardWithThePowerPlatform/README.md" }
+        ]
+      },
+      {
+        "slug": "2020-nyc-yaml-pipelines",
+        "title": "Use YAML files in Azure DevOps to manage deployment of your solutions",
+        "summary": "Session on using Azure DevOps YAML pipelines to manage Power Platform solution deployment.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2020-08-23",
+        "event": "NYC Power Platform Group",
+        "links": [
+          { "label": "Session recording", "url": "https://www.youtube.com/watch?v=Uwd_KUxAxKY&list=PLdbM_SIQbJQhyHstSbcEaR93IwFY0phSu&index=8&t=0s" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20200823_NYC_PowerPlatform/README.md" }
+        ]
+      },
+      {
+        "slug": "2020-french-summit-human-resources",
+        "title": "La gestion des congés avec Dynamics 365 Human Resources et Teams",
+        "summary": "French-language session on managing leave requests with Dynamics 365 Human Resources and Teams.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2020-11-19",
+        "event": "Power Platform French Summit",
+        "language": "French",
+        "links": [
+          { "label": "Session recording", "url": "https://youtu.be/O-BKYRqAKu4" },
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20201119_PowerPlatformFrenchSummit/README.md" }
+        ]
+      },
+      {
+        "slug": "2020-french-summit-customer-voice",
+        "title": "Améliorer votre relation client grâce à Dynamics 365 Customer Voice et Dynamics 365 Marketing",
+        "summary": "French-language session about improving customer relationships with Dynamics 365 Customer Voice and Marketing.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2020-11-19",
+        "event": "Power Platform French Summit",
+        "language": "French",
+        "links": [
+          { "label": "Session recording", "url": "https://youtu.be/F0mhxaHCJBk" },
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20201119_PowerPlatformFrenchSummit/README.md" }
+        ]
+      },
+      {
+        "slug": "2020-french-summit-github-alm",
+        "title": "Gérer le cycle de vie de vos solutions dans GitHub",
+        "summary": "French-language session on managing Power Platform solution lifecycle with GitHub.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2020-11-19",
+        "event": "Power Platform French Summit",
+        "language": "French",
+        "links": [
+          { "label": "Session recording", "url": "https://youtu.be/TIzFwuiv0zY" },
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20201119_PowerPlatformFrenchSummit/README.md" }
+        ]
+      },
+      {
+        "slug": "2020-french-summit-technical-keynote",
+        "title": "Technical keynote — opening of the second day",
+        "summary": "Technical keynote opening the second day of the Power Platform French Summit.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2020-11-19",
+        "event": "Power Platform French Summit",
+        "links": [
+          { "label": "Session recording", "url": "https://youtu.be/8pTRy9M5kOQ" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20201119_PowerPlatformFrenchSummit/README.md" }
+        ]
+      },
+      {
+        "slug": "2020-maple-power-cicd",
+        "title": "CI/CD of Power Platform solutions and branching strategies",
+        "summary": "Session on CI/CD for Power Platform solutions and branching strategies.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2020-11-21",
+        "event": "Maple Power",
+        "links": [
+          { "label": "Session recording", "url": "https://youtu.be/gidkAQQ5OKA" },
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20201121_MaplePower/README.md" }
+        ]
+      },
+      {
+        "slug": "2021-finops-human-resources",
+        "title": "Deep dive in the Human Resources app for Teams",
+        "summary": "Session exploring the Human Resources app for Teams and its supporting solution.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2021-01-31",
+        "event": "Dynamics 365 FinOps Bootcamp",
+        "links": [
+          { "label": "Session materials", "url": "https://github.com/rpothin/Presentations/blob/main/20210131_D365FinOpsBootcamp/README.md" }
+        ]
+      },
+      {
+        "slug": "2021-paris-devops-culture",
+        "title": "Culture DevOps et développement Power Platform",
+        "summary": "French-language talk about DevOps culture and Power Platform development.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2021-02-19",
+        "event": "Global Power Platform Bootcamp — Paris",
+        "language": "French",
+        "links": [
+          { "label": "Presentation", "url": "https://github.com/rpothin/Presentations/blob/main/20210219_GlobalPowerPlatformBootcampParis/Culture%20DevOps%20et%20d%C3%A9veloppement%20Power%20Platform.pdf" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20210219_GlobalPowerPlatformBootcampParis/README.md" }
+        ]
+      },
+      {
+        "slug": "2021-scottish-summit-leave-requests",
+        "title": "Manage leave requests from Dynamics 365 HR in Teams",
+        "summary": "Session demonstrating leave request management from Dynamics 365 Human Resources in Teams.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2021-02-27",
+        "event": "Scottish Summit",
+        "links": [
+          { "label": "Session recording", "url": "https://youtu.be/yPQjIumDT3w" },
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20210227_ScottishSummit/README.md" }
+        ]
+      },
+      {
+        "slug": "2021-french-summit-operationalization-benefits",
+        "title": "Les bénéfices d'une bonne opérationnalisation de vos applications",
+        "summary": "French-language session on the benefits of operationalizing applications well.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2021-11-18",
+        "event": "Power Platform French Summit",
+        "language": "French",
+        "links": [
+          { "label": "Presentation", "url": "https://github.com/rpothin/Presentations/blob/main/20211118_PowerPlatformFrenchSummit/Les%20b%C3%A9n%C3%A9fices%20d'une%20bonne%20op%C3%A9rationnalisation%20de%20vos%20applications.pdf" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20211118_PowerPlatformFrenchSummit/README.md" }
+        ]
+      },
+      {
+        "slug": "2021-french-summit-operationalization",
+        "title": "Réussir l'opérationnalisation de vos applications",
+        "summary": "French-language session on successfully operationalizing applications.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2021-11-18",
+        "event": "Power Platform French Summit",
+        "language": "French",
+        "links": [
+          { "label": "Session recording", "url": "https://www.youtube.com/watch?v=J7NW8IcR_Vc&list=PLA7jzNAjK3nvx21HxxC2AiWinEXhC6hL3&index=9&t=13393s" },
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20211118_PowerPlatformFrenchSummit/README.md" }
+        ]
+      },
+      {
+        "slug": "2022-zero-to-hero-beginner-alm",
+        "title": "ALM for Power Platform with GitHub — Beginner",
+        "summary": "Beginner lesson on application lifecycle management for Power Platform with GitHub.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2022-11-03 to 2022-11-10",
+        "event": "Zero to Hero Power Platform Governance and ALM",
+        "links": [
+          { "label": "Lesson recording", "url": "https://youtu.be/_bSE7phaJrE" },
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20221103-10_ZeroToHeroPowerPlatformGovernanceALM/README.md" }
+        ]
+      },
+      {
+        "slug": "2022-zero-to-hero-advanced-alm",
+        "title": "ALM for Power Platform with GitHub — Advanced",
+        "summary": "Advanced lesson on application lifecycle management for Power Platform with GitHub.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2022-11-03 to 2022-11-10",
+        "event": "Zero to Hero Power Platform Governance and ALM",
+        "links": [
+          { "label": "Lesson recording", "url": "https://youtu.be/T9_zCI9y4OE" },
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20221103-10_ZeroToHeroPowerPlatformGovernanceALM/README.md" }
+        ]
+      },
+      {
+        "slug": "2022-tampa-event-driven-architecture",
+        "title": "Event-driven architecture with Dataverse and Azure",
+        "summary": "Session about event-driven architecture patterns with Dataverse and Azure.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2022-11-05",
+        "event": "365 Power Up Saturday — Tampa",
+        "links": [
+          { "label": "Demo repository", "url": "https://github.com/rpothin/EventDrivenArchitecture-With-Dataverse-And-Azure-Demo" },
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20221105_365PowerUp_Tampa/README.md" }
+        ]
+      },
+      {
+        "slug": "2022-tampa-github-developer-tools",
+        "title": "Empowering Power Platform developers with GitHub",
+        "summary": "Session on using GitHub capabilities to support Power Platform developers.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2022-11-05",
+        "event": "365 Power Up Saturday — Tampa",
+        "links": [
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20221105_365PowerUp_Tampa/README.md" }
+        ]
+      },
+      {
+        "slug": "2022-french-summit-event-driven-architecture",
+        "title": "Architecture orientée événements avec Dataverse et Azure",
+        "summary": "French-language session on event-driven architecture with Dataverse and Azure, co-presented with Allan De Castro.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2022-11-18",
+        "event": "Power Platform French Summit",
+        "language": "French",
+        "attribution": "Co-presented with Allan De Castro",
+        "links": [
+          { "label": "Session recording", "url": "https://youtu.be/NQZeZzf7wos?t=3695" },
+          { "label": "Demo repository", "url": "https://github.com/rpothin/EventDrivenArchitecture-With-Dataverse-And-Azure-Demo" },
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20221118_PowerPlatformFrenchSummit/README.md" }
+        ]
+      },
+      {
+        "slug": "2022-french-summit-ask-experts",
+        "title": "Ask the Experts — Code first / Pro-code",
+        "summary": "Ask the Experts panel about code-first and pro-code approaches.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2022-11-18",
+        "event": "Power Platform French Summit",
+        "links": [
+          { "label": "Panel recording", "url": "https://youtu.be/NQZeZzf7wos?t=32700" },
+          { "label": "Panel README and participants", "url": "https://github.com/rpothin/Presentations/blob/main/20221118_PowerPlatformFrenchSummit/README.md" }
+        ]
+      },
+      {
+        "slug": "2024-dynamicsminds-devex-workshop",
+        "title": "Improve Power Platform developer experience with GitHub",
+        "summary": "Workshop focused on improving Power Platform developer experience with GitHub.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2024-05-27",
+        "event": "DynamicsMinds",
+        "links": [
+          { "label": "Workshop materials", "url": "https://github.com/rpothin/Presentations/blob/main/20240527_DynamicsMinds/RaphaelPothin_Workshop_Improve%20Power%20Platform%20developer%E2%80%99s%20experience%20with%20GitHub.pdf" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20240527_DynamicsMinds/README.md" }
+        ]
+      },
+      {
+        "slug": "2024-dynamicsminds-zero-trust",
+        "title": "Exploring Zero Trust Security for Power Platform",
+        "summary": "Session exploring Zero Trust security concepts for Power Platform.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2024-05-27",
+        "event": "DynamicsMinds",
+        "links": [
+          { "label": "Presentation", "url": "https://github.com/rpothin/Presentations/blob/main/20240527_DynamicsMinds/RaphaelPothin_Exploring%20Zero%20Trust%20Security%20for%20Power%20Platform.pdf" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20240527_DynamicsMinds/README.md" }
+        ]
+      },
+      {
+        "slug": "2025-dynamicsminds-risk-resilience",
+        "title": "From Risk to Resilience: Red and Blue Team Strategies for Power Platform Professionals",
+        "summary": "Session on red- and blue-team strategies for Power Platform professionals.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2025-05-26",
+        "event": "DynamicsMinds",
+        "links": [
+          { "label": "Presentation", "url": "https://github.com/rpothin/Presentations/blob/main/20250526_DynamicsMinds/From%20Risk%20to%20Resilience%20-%20Red%20and%20Blue%20Team%20Strategies%20for%20Power%20Platform%20Professionals.pdf" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20250526_DynamicsMinds/README.md" }
+        ]
+      },
+      {
+        "slug": "2025-canadian-cloud-summit-threat-response",
+        "title": "Prevent, detect and respond to threats against Power Platform",
+        "summary": "Session on preventing, detecting, and responding to threats against Power Platform.",
+        "kind": "talk",
+        "dateLabel": "Event archive: 2025-06-19",
+        "event": "Canadian Cloud Summit",
+        "links": [
+          { "label": "Presentation", "url": "https://github.com/rpothin/Presentations/blob/main/20250619_CanadianCloudSummit/Prevent%2C%20detect%20and%20respond%20to%20threats%20against%20Power%20Platform.pdf" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20250619_CanadianCloudSummit/README.md" }
+        ]
+      },
+      {
+        "slug": "2025-ppcc-terraform-governance",
+        "title": "Enhancing Power Platform Governance Through Terraform: Embracing Infrastructure as Code",
+        "summary": "Session on Power Platform governance through Terraform and infrastructure as code.",
+        "kind": "talk",
+        "dateLabel": "Event: 2025-10-28 to 2025-10-30",
+        "event": "Power Platform Community Conference",
+        "links": [
+          { "label": "Demonstration recording", "url": "https://youtu.be/E8ZBybdeWYQ?si=uYpJaZIivKxQPeAY" },
+          { "label": "Slide deck", "url": "https://github.com/rpothin/Presentations/blob/main/20251029_PowerPlatformCommunityConference/EnhancingPowerPlatformGovernanceThroughTerraform/Enhancing%20Power%20Platform%20Governance%20Through%20Terraform%20-%20Embracing%20Infrastructure%20as%20Code.pdf" },
+          { "label": "Demo repository", "url": "https://github.com/rpothin/ppcc25-terraform-power-platform-governance" },
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20251029_PowerPlatformCommunityConference/README.md" }
+        ]
+      },
+      {
+        "slug": "2025-ppcc-managed-security",
+        "title": "Deep-Dive into Power Platform Managed Security",
+        "summary": "Session on Power Platform Managed Security, co-presented with Tomas Prokop.",
+        "kind": "talk",
+        "dateLabel": "Event: 2025-10-28 to 2025-10-30",
+        "event": "Power Platform Community Conference",
+        "attribution": "Co-presented with Tomas Prokop",
+        "links": [
+          { "label": "Demonstration recording", "url": "https://youtu.be/KbKxKhuSOF4?si=Qh_2cu-Y_TiDwZ3u" },
+          { "label": "Slide deck", "url": "https://github.com/rpothin/Presentations/blob/main/20251029_PowerPlatformCommunityConference/DeepDiveIntoPowerPlatformManagedSecurity/Deep-Dive%20into%20Power%20Platform%20Managed%20Security.pdf" },
+          { "label": "Demo analytic rule", "url": "https://github.com/rpothin/Presentations/blob/main/20251029_PowerPlatformCommunityConference/DeepDiveIntoPowerPlatformManagedSecurity/Dataverse%20-%20Audit%20logging%20disabled%20-%20Enhanced.yaml" },
+          { "label": "Demo queries", "url": "https://github.com/rpothin/Presentations/blob/main/20251029_PowerPlatformCommunityConference/DeepDiveIntoPowerPlatformManagedSecurity/queries.kql" },
+          { "label": "Session README and materials", "url": "https://github.com/rpothin/Presentations/blob/main/20251029_PowerPlatformCommunityConference/README.md" }
+        ]
+      },
+      {
+        "slug": "2026-update-days-ai-risks",
+        "title": "Mitigating AI risks from injection, exfiltration and unsafe actions",
+        "summary": "Session on mitigating AI risks involving injection, exfiltration, and unsafe actions.",
+        "kind": "talk",
+        "dateLabel": "Event: 2026-04-27 to 2026-04-28",
+        "event": "Update Days Power Platform",
+        "links": [
+          { "label": "Audio deep dive", "url": "https://youtu.be/lGtXRfyjzlg" },
+          { "label": "Slide deck", "url": "https://github.com/rpothin/Presentations/blob/main/20260427_UpdateDaysPowerPlatform/Mitigating%20AI%20risks%20from%20injection%2C%20exfiltration%20and%20unsafe%20actions.pdf" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20260427_UpdateDaysPowerPlatform/README.md" }
+        ]
+      },
+      {
+        "slug": "2026-update-days-security-threats",
+        "title": "Finding security threats and limiting their impact",
+        "summary": "Session on identifying security threats and limiting their impact.",
+        "kind": "talk",
+        "dateLabel": "Event: 2026-04-27 to 2026-04-28",
+        "event": "Update Days Power Platform",
+        "links": [
+          { "label": "Audio deep dive", "url": "https://youtu.be/Y_4srX_ylEw" },
+          { "label": "Slide deck", "url": "https://github.com/rpothin/Presentations/blob/main/20260427_UpdateDaysPowerPlatform/Finding%20security%20threats%20and%20limiting%20their%20impact.pdf" },
+          { "label": "Demonstration repository", "url": "https://github.com/rpothin/udpp26-finding-security-threats" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20260427_UpdateDaysPowerPlatform/README.md" }
+        ]
+      },
+      {
+        "slug": "2026-update-days-infrastructure-as-code",
+        "title": "Deploying Power Platform and Azure infrastructure as code",
+        "summary": "Session on deploying Power Platform and Azure infrastructure as code.",
+        "kind": "talk",
+        "dateLabel": "Event: 2026-04-27 to 2026-04-28",
+        "event": "Update Days Power Platform",
+        "links": [
+          { "label": "Audio deep dive", "url": "https://youtu.be/seFtYALbDIg" },
+          { "label": "Slide deck", "url": "https://github.com/rpothin/Presentations/blob/main/20260427_UpdateDaysPowerPlatform/Deploying%20Power%20Platform%20and%20Azure%20infrastructure%20as%20code.pdf" },
+          { "label": "Demonstration repository", "url": "https://github.com/rpothin/udpp26-power-platform-devex-with-terraform" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20260427_UpdateDaysPowerPlatform/README.md" }
+        ]
+      },
+      {
+        "slug": "2026-update-days-governance-panel",
+        "title": "Panel discussion — New challenges for governance",
+        "summary": "Panel discussion on new governance challenges.",
+        "kind": "talk",
+        "dateLabel": "Event: 2026-04-27 to 2026-04-28",
+        "event": "Update Days Power Platform",
+        "links": [
+          { "label": "Panel details and participants", "url": "https://github.com/rpothin/Presentations/blob/main/20260427_UpdateDaysPowerPlatform/README.md" }
+        ]
+      },
+      {
+        "slug": "2026-montreal-ai-native-development",
+        "title": "AI-Native Power Platform Development: Building from the IDE",
+        "summary": "Session delivered in French; English and French slide decks and demo resources are available.",
+        "kind": "talk",
+        "dateLabel": "Event: 2026-08-21",
+        "event": "Microsoft Community Days Montreal",
+        "language": "French",
+        "links": [
+          { "label": "English slide deck", "url": "https://github.com/rpothin/Presentations/blob/main/20260821_MicrosoftCommunityDaysMontreal/AI-Native%20Power%20Platform%20Development%20-%20English.pdf" },
+          { "label": "French slide deck", "url": "https://github.com/rpothin/Presentations/blob/main/20260821_MicrosoftCommunityDaysMontreal/AI-Native%20Power%20Platform%20Development%20-%20French.pdf" },
+          { "label": "Demo repository", "url": "https://github.com/rpothin/mcdm26-ai-native-powerplatform-dev" },
+          { "label": "Session README", "url": "https://github.com/rpothin/Presentations/blob/main/20260821_MicrosoftCommunityDaysMontreal/README.md" }
+        ]
+      }
+    ],
+    "relatedPosts": [
+      "01-a-light-at-the-end-of-the-tunnel",
+      "05-virtual-network-integration",
+      "07-building-secure-and-responsible-generative-ai-solutions",
+      "08-microsoft-purview-the-data-guardian",
+      "09-microsoft-sentinel-the-watchtower"
+    ],
+    "relatedSeries": ["infrastructure-as-code-journey", "power-platforms-protection"]
+  }
+]

@@ -37,6 +37,13 @@ focus rings via `:focus-visible`. Links and buttons use native keyboard behavior
 
 ## Search and series
 
+The separate site-wide Search page has a labeled search field, result-kind
+labels, status and error messages, and ordinary links to articles, series,
+Work collections, modules, and talks. Module and talk links target individual
+entries within their collection. Work pages and entry content are also present
+in the generated static HTML. The sidebar provides Search and Work links on
+desktop and in the mobile drawer.
+
 `src/pages/HomePage.tsx` labels search, topic, and sort controls. Search uses
 the existing full-text Lunr index. Result counts and loading state use a polite
 status region. Invalid queries, content loading errors, and unavailable search

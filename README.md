@@ -7,10 +7,11 @@ A personal developer blog with a GitHub Copilot App-inspired reading experience,
 - **Copilot App-like workspace** – Home starting points, Projects (series), Pinned posts for this visit, and one Posts collection under Sessions
 - **Read-only Markdown canvases** – A selected Project's fixed Overview alongside closable Library and document canvases
 - **Ordered series** – Shareable overviews and static pages from a validated manifest
+- **Work portfolio** – Curated open-source projects, Terraform modules, and presentation sessions
 - **Dark / Light theme** – Toggle with localStorage persistence
 - **Accessible by default** – Skip link, ARIA landmarks, keyboard navigation, focus management, screen-reader live regions
 - **Shiki syntax highlighting** – Same engine VS Code uses, rendered at build time
-- **Client-side search** – Powered by Lunr.js with a pre-built JSON index
+- **Client-side search** – Site-wide Lunr search plus the Library's post-only filters
 - **Static output** – Fast CDN-friendly pages with minimal JavaScript
 
 ## Tech Stack
@@ -95,8 +96,24 @@ the available workspace width, with responsive padding and contained code overfl
 
 ## Search discovery
 
+The Work area at `/work/` is separate from article-series Projects. Its
+version-controlled source is `content/work.json`; entries link to their original
+repositories and resources rather than duplicating their media. The content
+build validates slugs, links, and related reading before producing the catalog.
+Update descriptions, caveats, event details, and links manually when sources
+change; no live GitHub data is fetched. Each module and session has a stable
+fragment link on its collection page. Keep existing collection and entry slugs
+stable so shared links continue to work.
+
+Search at `/search/` indexes published articles (including their text),
+article series, work collections, individual modules, and talk sessions.
+Result labels distinguish these kinds and grouped results link directly to their
+entries. Search needs JavaScript; static Work and article pages remain
+browsable without it. The separate Library search and its URL filters remain
+post-only.
+
 The production build generates HTML pages with article content and metadata for
-each published post, plus a `/sitemap.xml` covering posts and the main pages.
+each published post and Work collection, plus a `/sitemap.xml` covering posts and the main pages.
 The sitemap aids discovery but does not guarantee indexing. Set `SITE_URL` to
 the public site origin when building; it also controls canonical links and RSS.
 Migrated posts have self-canonical pages in the sitemap. Their provenance does

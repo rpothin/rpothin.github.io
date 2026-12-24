@@ -29,9 +29,12 @@ dist-ssr
 # Generated content files
 public/file-tree.json
 public/search-index.json
+public/global-search-index.json
+public/global-search-documents.json
 public/posts-meta.json
 public/catalog-data.js
 public/series.json
+public/work.json
 public/content/
 
 # Generated RSS feed

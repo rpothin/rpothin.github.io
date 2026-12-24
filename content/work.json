@@ -4,6 +4,7 @@
     "title": "Terraform modules",
     "summary": "Reusable Terraform modules for Power Platform and GitHub infrastructure.",
     "description": "A curated set of Terraform modules maintained in this portfolio. These are independent community projects, not Microsoft Azure Verified Modules or official Microsoft certifications. Review each module's README, provider constraints, and caveats before using it.",
+    "labels": ["Terraform module", "Infrastructure as code"],
     "links": [
       { "label": "Terraform Registry", "url": "https://registry.terraform.io/namespaces/rpothin" },
       { "label": "Source repositories", "url": "https://github.com/rpothin?tab=repositories&q=terraform-" }
@@ -112,6 +113,7 @@
     "title": "Pulumi provider",
     "summary": "An experimental community Pulumi provider for Power Platform.",
     "description": "An experimental custom provider project exploring Power Platform management with Pulumi. Its package listing and registry coverage are partial; treat it as an evolving project and consult the repository before relying on any particular resource.",
+    "labels": ["Infrastructure as code", "Power Platform"],
     "links": [
       { "label": "GitHub repository", "url": "https://github.com/rpothin/pulumi-powerplatform" },
       { "label": "Python package", "url": "https://pypi.org/project/rpothin-powerplatform/" }
@@ -125,6 +127,7 @@
     "title": "Power Platform Open-Source Hub",
     "summary": "A community discovery hub for open-source Power Platform projects.",
     "description": "A community-curated place to discover open-source projects related to Power Platform. Listed projects retain their own maintainers and ownership; the hub is a discovery resource, not a claim that the projects share an owner or support model.",
+    "labels": ["Power Platform", "Open source"],
     "links": [
       { "label": "Hub website", "url": "https://rpothin.github.io/PowerPlatform-OpenSource-Hub/" },
       { "label": "GitHub repository", "url": "https://github.com/rpothin/PowerPlatform-OpenSource-Hub" }
@@ -138,6 +141,7 @@
     "title": "gh-template",
     "summary": "A GitHub CLI extension to capture, provision, audit, and sync repository configuration.",
     "description": "A GitHub CLI extension for capturing repository configuration, provisioning repositories from it, auditing configuration, and syncing changes. The repository is the source of truth for installation instructions and supported commands.",
+    "labels": ["GitHub CLI", "Extension"],
     "links": [
       { "label": "GitHub repository", "url": "https://github.com/rpothin/gh-template" }
     ],
@@ -150,6 +154,7 @@
     "title": "Talks and workshops",
     "summary": "Conference talks, workshops, and panels about Power Platform, governance, security, and developer experience.",
     "description": "A curated index of presentation sessions and workshops. Date labels explicitly identify either the archive directory date or verified event dates; they are not asserted to be individual session dates. Links point to session materials, demonstrations, demos, or the relevant event README. Hack4Good 2020 is an entry in the source archive but is a non-talk project, so it is intentionally excluded.",
+    "labels": ["Talk or workshop", "Panel"],
     "links": [
       { "label": "Presentation source archive", "url": "https://github.com/rpothin/Presentations" }
     ],
@@ -233,6 +238,7 @@
         "slug": "2020-french-summit-technical-keynote",
         "title": "Technical keynote — opening of the second day",
         "summary": "Technical keynote opening the second day of the Power Platform French Summit.",
+        "labels": ["Keynote"],
         "kind": "talk",
         "dateLabel": "Event archive: 2020-11-19",
         "event": "Power Platform French Summit",
@@ -268,6 +274,7 @@
         "slug": "2021-paris-devops-culture",
         "title": "Culture DevOps et développement Power Platform",
         "summary": "French-language talk about DevOps culture and Power Platform development.",
+        "labels": ["Talk"],
         "kind": "talk",
         "dateLabel": "Event archive: 2021-02-19",
         "event": "Global Power Platform Bootcamp — Paris",
@@ -381,6 +388,7 @@
         "slug": "2022-french-summit-ask-experts",
         "title": "Ask the Experts — Code first / Pro-code",
         "summary": "Ask the Experts panel about code-first and pro-code approaches.",
+        "labels": ["Panel"],
         "kind": "talk",
         "dateLabel": "Event archive: 2022-11-18",
         "event": "Power Platform French Summit",
@@ -393,6 +401,7 @@
         "slug": "2024-dynamicsminds-devex-workshop",
         "title": "Improve Power Platform developer experience with GitHub",
         "summary": "Workshop focused on improving Power Platform developer experience with GitHub.",
+        "labels": ["Workshop"],
         "kind": "talk",
         "dateLabel": "Event archive: 2024-05-27",
         "event": "DynamicsMinds",
@@ -512,6 +521,7 @@
         "slug": "2026-update-days-governance-panel",
         "title": "Panel discussion — New challenges for governance",
         "summary": "Panel discussion on new governance challenges.",
+        "labels": ["Panel"],
         "kind": "talk",
         "dateLabel": "Event: 2026-04-27 to 2026-04-28",
         "event": "Update Days Power Platform",

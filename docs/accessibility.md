@@ -44,9 +44,10 @@ entries within their collection. Work pages and entry content are also present
 in the generated static HTML. The sidebar provides Search and Work links on
 desktop and in the mobile drawer.
 
-Work provides labeled category links and a text filter, with result counts,
-empty and error states. Filters are reflected in the URL and retained by the
-Work breadcrumb from detail pages. Selecting a module or session focuses its
+Work provides an initially collapsed filter panel with an expanded-state button,
+category links, label and text filters, result counts, and empty and error
+states. Filters are reflected in the URL and retained by the Work breadcrumb
+from detail pages. Selecting a module or session focuses its
 heading, including on direct fragment loads. The skip link retains the entry
 fragment while moving focus to the main reading region.
 

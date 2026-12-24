@@ -8,7 +8,7 @@ export interface WorkItem {
   category: WorkCategory;
   title: string;
   summary: string;
-  label: string;
+  labels: string[];
   context: string;
 }
 
@@ -19,7 +19,7 @@ export function workItems(collections: WorkCollection[]): WorkItem[] {
       category: collection.entries.length ? "collections" : "projects",
       title: collection.title,
       summary: collection.summary,
-      label: collection.entries.length ? "Collection" : "Project",
+      labels: [...new Set([collection.entries.length ? "Collection" : "Project", ...collection.labels])],
       context: collection.entries.length
         ? `${collection.entries.length} ${collection.entries[0].kind === "module" ? "modules" : "sessions"}`
         : "Open source",
@@ -30,23 +30,36 @@ export function workItems(collections: WorkCollection[]): WorkItem[] {
       category: entry.kind === "module" ? "modules" : "talks",
       title: entry.title,
       summary: entry.summary,
-      label: entry.kind === "module" ? "Terraform module" : "Talk or workshop",
+      labels: entry.kind === "module"
+        ? [...new Set(["Terraform module", ...collection.labels, ...(entry.labels || [])])]
+        : [...new Set(["Session", ...(entry.labels || [])])],
       context: [entry.event || collection.title, entry.dateLabel].filter(Boolean).join(" · "),
     }))),
   ];
 }
 
-export function filterWorkItems(items: WorkItem[], filter: WorkFilter | null, query: string): WorkItem[] {
+export function filterWorkItems(items: WorkItem[], filter: WorkFilter | null, query: string, label = ""): WorkItem[] {
   if (!filter) return [];
   const needle = query.trim().toLocaleLowerCase();
   return items.filter((item) => {
-    if (filter !== "all" && item.category !== filter) return false;
+    const entryKind = item.collection.entries[0]?.kind;
+    const matchesType = filter === "all" || item.category === filter
+      || (!item.entry && filter === "modules" && entryKind === "module")
+      || (!item.entry && filter === "talks" && entryKind === "talk");
+    if (!matchesType || (label && !item.labels.includes(label))) return false;
+    const children = item.entry ? [] : item.collection.entries.flatMap((entry) => [
+      entry.title, entry.summary, entry.slug, entry.event, entry.language, entry.attribution, entry.notes, ...(entry.labels || []),
+    ]);
     const text = [
-      item.title, item.summary, item.label, item.context, item.collection.title,
+      item.title, item.summary, ...item.labels, item.context, item.collection.title, ...children,
       item.entry?.slug, item.entry?.language, item.entry?.attribution, item.entry?.notes,
     ].filter(Boolean).join(" ").toLocaleLowerCase();
     return !needle || text.includes(needle);
   });
+}
+
+export function workLabels(items: WorkItem[]): string[] {
+  return [...new Set(items.flatMap((item) => item.labels))].sort((a, b) => a.localeCompare(b));
 }
 
 export function workFilter(value: string | null): WorkFilter | null {

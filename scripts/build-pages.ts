@@ -43,7 +43,7 @@ function workContent(item: WorkCollection): string {
     ...item.relatedSeries.map((slug) => `<li><a href="/series/${slug}/">${escapeHtml(series.find((entry) => entry.slug === slug)!.title)} (article series)</a></li>`),
     ...item.relatedPosts.map((slug) => `<li><a href="/posts/${slug}/">${escapeHtml(posts.find((entry) => entry.slug === slug)!.title)}</a></li>`),
   ].join("");
-  return `<nav aria-label="Work navigation"><a href="/work/">All work</a></nav><h1>${escapeHtml(item.title)}</h1><p>${escapeHtml(item.description)}</p>${resourceLinks(item.links)}${entries ? `<h2>${item.entries[0].kind === "module" ? "Modules" : "Sessions"}</h2><ul>${entries}</ul>` : ""}${related ? `<h2>Related reading</h2><ul>${related}</ul>` : ""}`;
+  return `<nav aria-label="Work navigation"><a href="/work/">All work</a></nav><h1>${escapeHtml(item.title)}</h1><p>Labels: ${item.labels.map(escapeHtml).join(", ")}</p><p>${escapeHtml(item.description)}</p>${resourceLinks(item.links)}${entries ? `<h2>${item.entries[0].kind === "module" ? "Modules" : "Sessions"}</h2><ul>${entries}</ul>` : ""}${related ? `<h2>Related reading</h2><ul>${related}</ul>` : ""}`;
 }
 
 interface Page {
@@ -142,7 +142,7 @@ const pages: Page[] = [
     route: "/work/",
     title: "Work",
     description: "Open-source projects, infrastructure tools, and presentations.",
-    content: `<h1>Work</h1><p>Open-source projects, infrastructure tools, and presentations.</p><ul>${work.map((item) => `<li><a href="/work/${item.slug}/">${escapeHtml(item.title)}</a><p>${escapeHtml(item.summary)}</p></li>`).join("")}</ul>`,
+    content: `<h1>Work</h1><p>Open-source projects, infrastructure tools, and presentations.</p><ul>${work.map((item) => `<li><a href="/work/${item.slug}/">${escapeHtml(item.title)}</a><p>${escapeHtml(item.summary)}</p><p>Labels: ${item.labels.map(escapeHtml).join(", ")}</p></li>`).join("")}</ul>`,
   },
   ...work.map((item) => ({
     route: `/work/${item.slug}/`,

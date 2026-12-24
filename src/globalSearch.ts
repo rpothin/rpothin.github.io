@@ -1,7 +1,7 @@
 import type { PostMeta, Series } from "./types";
 import type { WorkCollection } from "./workTypes";
 
-export type GlobalSearchKind = "Article" | "Article series" | "Portfolio project" | "Work collection" | "Terraform module" | "Talk session";
+export type GlobalSearchKind = "Article" | "Article series" | "Portfolio project" | "Work collection" | "Terraform module" | "Presentation session";
 export interface GlobalSearchDocument {
   id: string;
   title: string;
@@ -28,12 +28,12 @@ export function globalSearchDocuments(
     ...work.flatMap((collection): GlobalSearchDocument[] => [
       {
         id: `/work/${collection.slug}`, title: collection.title, description: collection.summary,
-        kind: collection.entries.length ? "Work collection" : "Portfolio project", content: collection.description,
+        kind: collection.entries.length ? "Work collection" : "Portfolio project", content: [collection.description, ...collection.labels].join(" "),
       },
       ...collection.entries.map((entry): GlobalSearchDocument => ({
         id: `/work/${collection.slug}#${entry.slug}`, title: entry.title, description: entry.summary,
-        kind: entry.kind === "module" ? "Terraform module" : "Talk session",
-        content: [entry.slug, entry.event, entry.dateLabel, entry.language, entry.attribution, entry.notes].filter(Boolean).join(" "),
+        kind: entry.kind === "module" ? "Terraform module" : "Presentation session",
+        content: [entry.slug, entry.event, entry.dateLabel, entry.language, entry.attribution, entry.notes, ...(entry.labels || [])].filter(Boolean).join(" "),
       })),
     ]),
   ];

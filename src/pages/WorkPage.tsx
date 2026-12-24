@@ -1,8 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { Icon } from "../components/Icon";
 import { useCatalog } from "../hooks/useCatalog";
-import { filterWorkItems, workDetailUrl, workFilter, workItems, workListUrl } from "../workItems";
+import { filterWorkItems, workDetailUrl, workFilter, workItems, workLabels, workListUrl } from "../workItems";
 import type { WorkFilter, WorkItem } from "../workItems";
 import type { WorkLink } from "../workTypes";
 
@@ -20,11 +20,16 @@ function ResourceLinks({ links }: { links: WorkLink[] }) {
     <li key={`${link.label}-${link.url}`}><a href={link.url}>{link.label}</a></li>)}</ul>;
 }
 
+function Labels({ item }: { item: WorkItem }) {
+  return <span className="work-labels">{item.labels.map((label, index) =>
+    <span key={label} className={`work-label ${index === 0 ? `work-label-${item.category}` : "work-label-topic"}`}>{label}</span>)}</span>;
+}
+
 function WorkRow({ item, search }: { item: WorkItem; search: string }) {
   return <li className="work-row"><Link to={workDetailUrl(item, search)} className="work-row-link">
     <Icon name={item.category === "talks" ? "person" : item.category === "collections" ? "folder" : "layers"} />
     <span className="work-row-content">
-      <span className="work-row-heading"><strong>{item.title}</strong><span className={`work-label work-label-${item.category}`}>{item.label}</span></span>
+      <span className="work-row-heading"><strong>{item.title}</strong><Labels item={item} /></span>
       <span className="work-row-meta"><span className="work-row-context">{item.context}</span><span className="work-row-summary">{item.summary}</span></span>
     </span>
   </Link></li>;
@@ -34,12 +39,14 @@ export function WorkPage({ onMeta }: { onMeta: (meta: { title: string; path: str
   const { slug } = useParams();
   const { pathname, hash, search } = useLocation();
   const [params, setParams] = useSearchParams();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const { work, posts, series, loading, error } = useCatalog();
   const collection = work.find((item) => item.slug === slug);
   const entry = collection?.entries.find((item) => `#${item.slug}` === hash);
   const items = workItems(work);
   const selected = workFilter(params.get("type"));
   const query = params.get("q") || "";
+  const label = params.get("label") || "";
 
   useEffect(() => {
     if (loading || error) return;
@@ -74,27 +81,46 @@ export function WorkPage({ onMeta }: { onMeta: (meta: { title: string; path: str
     if (value) next.set("q", value); else next.delete("q");
     setParams(next, { replace: true });
   }
+  function updateLabel(value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set("label", value); else next.delete("label");
+    setParams(next);
+  }
 
   if (error) return <div className="library-page" role="alert">{error}</div>;
   if (loading) return <div className="library-page" role="status">Loading work…</div>;
   if (slug && !collection) return <div className="library-page not-found-page"><h1>Work not found</h1><p>No work collection exists at <code>{pathname}</code>.</p><div><Link to={workListUrl(search)}>Browse work</Link></div></div>;
   if (collection && hash && hash !== "#main-content" && !entry) return <div className="library-page not-found-page"><h1>Work item not found</h1><p>No item exists at <code>{pathname}{hash}</code>.</p><div><Link to={`/work/${collection.slug}${search}`}>Open {collection.title}</Link><Link to={workListUrl(search)}>Browse work</Link></div></div>;
   if (!collection) {
-    const visible = filterWorkItems(items, selected, query);
+    const topLevel = items.filter((item) => !item.entry);
+    const labels = workLabels(topLevel);
+    const visible = filterWorkItems(topLevel, selected, query, label);
+    const activeFilters = Number(!!query) + Number(selected !== "all") + Number(!!label);
     return <div className="work-index">
       <header className="work-index-header"><h1>Work</h1><p>Open-source projects, modules, and presentations.</p></header>
-      <nav className="work-filter-tabs" aria-label="Filter work by type">
-        {filters.map((filter) => <Link key={filter.value} to={filterUrl(filter.value)} aria-current={selected === filter.value ? "page" : undefined}>{filter.label}</Link>)}
-      </nav>
       <div className="work-list-content">
-        <form className="session-filters work-filter-bar" role="search" onSubmit={(event) => event.preventDefault()}>
-          <label className="session-search"><span className="sr-only">Filter work</span><Icon name="search" />
-            <input type="search" value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Filter work…" />
-          </label>
-          <span className="work-filter-caption">Search titles, descriptions, events, and module names</span>
-          {(query || selected !== "all") && <button className="clear-filters" type="button" onClick={() => setParams({})}>Clear filters</button>}
-        </form>
-        {!selected ? <p className="surface-message" role="alert">Unknown work category. Clear the filters to see all work.</p>
+        <div className="work-toolbar">
+          <button type="button" className="work-filter-toggle" aria-expanded={filtersOpen} aria-controls="work-filters" onClick={() => setFiltersOpen((open) => !open)}>
+            Filters{activeFilters > 0 && ` (${activeFilters} active)`}
+          </button>
+        </div>
+        <div id="work-filters" hidden={!filtersOpen}>
+          <nav className="work-filter-tabs" aria-label="Filter work by type">
+            {filters.map((filter) => <Link key={filter.value} to={filterUrl(filter.value)} aria-current={selected === filter.value ? "page" : undefined}>{filter.label}</Link>)}
+          </nav>
+          <form className="session-filters work-filter-bar" role="search" onSubmit={(event) => event.preventDefault()}>
+            <label className="session-search"><span className="sr-only">Filter work</span><Icon name="search" />
+              <input type="search" value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Filter work…" />
+            </label>
+            <label className="filter-control"><span>Label</span><select value={label} onChange={(event) => updateLabel(event.target.value)}>
+              <option value="">All labels</option>
+              {label && !labels.includes(label) && <option value={label}>Unknown label: {label}</option>}
+              {labels.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select></label>
+            {activeFilters > 0 && <button className="clear-filters" type="button" onClick={() => setParams({})}>Clear filters</button>}
+          </form>
+        </div>
+        {!selected || (label && !labels.includes(label)) ? <p className="surface-message" role="alert">Unknown work filter. Open filters and clear them to see all work.</p>
           : <><p className="work-result-count" role="status">{visible.length} {visible.length === 1 ? "item" : "items"}</p>
             {visible.length ? <ul className="work-list">{visible.map((item) => <WorkRow key={workDetailUrl(item)} item={item} search={search} />)}</ul>
               : <div className="empty-state"><h2>No work found</h2><p>Try another keyword or clear the filters.</p></div>}</>}
@@ -114,7 +140,7 @@ export function WorkPage({ onMeta }: { onMeta: (meta: { title: string; path: str
       <article className="work-detail-main">
         <header className="work-detail-header">
           <h1 id={entry?.slug} tabIndex={entry ? -1 : undefined}>{current.title}</h1>
-          <span className={`work-label work-label-${current.category}`}>{current.label}</span>
+          <Labels item={current} />
         </header>
         <section className="work-detail-section" aria-labelledby="work-about">
           <h2 id="work-about">About</h2>
@@ -132,7 +158,7 @@ export function WorkPage({ onMeta }: { onMeta: (meta: { title: string; path: str
         </section>}
       </article>
       <aside className="work-metadata" aria-label="Work details">
-        <section><h2>Type</h2><span className={`work-label work-label-${current.category}`}>{current.label}</span></section>
+        <section><h2>Labels</h2><Labels item={current} /></section>
         {entry && <section><h2>Collection</h2><Link to={`/work/${collection.slug}${search}`}>{collection.title}</Link></section>}
         {entry?.event && <section><h2>Event</h2><p>{entry.event}</p></section>}
         {entry?.dateLabel && <section><h2>Date</h2><p>{entry.dateLabel}</p></section>}

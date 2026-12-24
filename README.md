@@ -103,9 +103,12 @@ build validates slugs, links, and related reading before producing the catalog.
 Update descriptions, caveats, event details, and links manually when sources
 change; no live GitHub data is fetched. Each module and session has a stable
 fragment link on its collection page. Keep existing collection and entry slugs
-stable so shared links continue to work. The Work list has category and text
-filters in its URL; selecting a row opens a detail view, and its Work breadcrumb
-returns to the filtered list. Individual entries retain their fragment URLs.
+stable so shared links continue to work. The Work list shows projects and
+collections, with modules and sessions inside their collections. Its collapsed
+filter panel offers category, label, and text filters stored in the URL;
+selecting a row opens a detail view, and its Work breadcrumb returns to the
+filtered list. Individual entries retain their fragment URLs. Collection labels
+and verified session-specific labels are curated in `content/work.json`.
 
 Search at `/search/` indexes published articles (including their text),
 article series, work collections, individual modules, and talk sessions.

@@ -51,6 +51,18 @@ function optionalString(value: UnknownRecord, key: string, field: string): strin
   return requiredString(value[key], `${field}.${key}`);
 }
 
+function readLabels(value: unknown, field: string): string[] {
+  if (!Array.isArray(value)) throw new Error(`${field} must be an array`);
+  const seen = new Set<string>();
+  return value.map((item: unknown) => {
+    const label = requiredString(item, `${field} item`).trim();
+    const key = label.toLocaleLowerCase();
+    if (seen.has(key)) throw new Error(`${field} contains duplicate label: ${label}`);
+    seen.add(key);
+    return label;
+  });
+}
+
 function readEntry(value: unknown, field: string): WorkEntry {
   if (!isRecord(value)) throw new Error(`${field} must be an object`);
   const slug = safeSlug(value.slug, `${field}.slug`);
@@ -66,6 +78,7 @@ function readEntry(value: unknown, field: string): WorkEntry {
     kind: value.kind,
     links: readLinks(value.links, `${field}.links`),
   };
+  if (value.labels !== undefined) entry.labels = readLabels(value.labels, `${field}.labels`);
   for (const key of ["dateLabel", "event", "language", "attribution", "notes"] as const) {
     const optional = optionalString(value, key, field);
     if (optional !== undefined) entry[key] = optional;
@@ -124,6 +137,7 @@ export function validateWork(input: unknown, posts: PostMeta[], series: Series[]
       title,
       summary,
       description,
+      labels: readLabels(value.labels, `${field}.labels`),
       links: readLinks(value.links, `${field}.links`),
       entries,
       relatedPosts: readReferences(value.relatedPosts, `${field}.relatedPosts`, publishedPosts),

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validateWork } from "../work";
 import type { PostMeta, Series } from "../../src/types";
-import { filterWorkItems, workDetailUrl, workFilter, workItems, workListUrl } from "../../src/workItems";
+import { filterWorkItems, workDetailUrl, workFilter, workItems, workLabels, workListUrl } from "../../src/workItems";
 
 const posts: PostMeta[] = [{ slug: "related-post", title: "Post", date: "2026-01-01", tags: [], description: "Post" }];
 const series: Series[] = [{ slug: "related-series", title: "Series", description: "Series", tag: "series-related", posts: [] }];
@@ -12,6 +12,7 @@ const collection = {
   title: "Example",
   summary: "A collection.",
   description: "More about this collection.",
+  labels: ["Terraform module", "Infrastructure as code"],
   links: [{ label: "Project", url: "https://example.com/project" }],
   entries: [entry],
   relatedPosts: ["related-post"],
@@ -39,6 +40,9 @@ test("rejects invalid URLs, labels, and kinds", () => {
   assert.throws(() => validateWork([{ ...collection, entries: [{ ...entry, kind: "article" }] }], posts, series), /kind/);
   assert.throws(() => validateWork([{ ...collection, entries: [entry, { ...entry, slug: "talk", kind: "talk" }] }], posts, series), /must not mix/);
   assert.throws(() => validateWork([{ ...collection, links: [collection.links[0], collection.links[0]] }], posts, series), /duplicate URL/);
+  assert.throws(() => validateWork([{ ...collection, labels: ["GitHub CLI", "github cli"] }], posts, series), /duplicate label/);
+  assert.throws(() => validateWork([{ ...collection, labels: [""] }], posts, series), /nonempty string/);
+  assert.throws(() => validateWork([{ ...collection, entries: [{ ...entry, labels: "invalid" }] }], posts, series), /labels must be an array/);
 });
 
 test("rejects missing required strings and invalid references", () => {
@@ -50,15 +54,21 @@ test("rejects missing required strings and invalid references", () => {
 });
 
 test("Work filters distinguish collections, projects, modules and sessions", () => {
-  const project = { ...collection, slug: "project", title: "Standalone project", entries: [] };
-  const talks = { ...collection, slug: "talks", title: "Presentations", entries: [{ ...entry, slug: "session", kind: "talk", title: "Example session", event: "Community Day", language: "French" }] };
+  const project = { ...collection, slug: "project", title: "Standalone project", labels: ["GitHub CLI", "Extension"], entries: [] };
+  const talks = { ...collection, slug: "talks", title: "Presentations", labels: ["Talk or workshop"], entries: [{ ...entry, slug: "session", kind: "talk", title: "Example session", event: "Community Day", language: "French", labels: ["Workshop"] }] };
   const items = workItems(validateWork([collection, project, talks], posts, series));
-  assert.deepEqual(filterWorkItems(items, "projects", "").map((item) => item.title), ["Standalone project"]);
-  assert.deepEqual(filterWorkItems(items, "collections", "").map((item) => item.title), ["Example", "Presentations"]);
-  assert.deepEqual(filterWorkItems(items, "modules", "").map((item) => item.title), ["Example module"]);
-  assert.deepEqual(filterWorkItems(items, "talks", "community day").map((item) => item.title), ["Example session"]);
-  assert.equal(filterWorkItems(items, "all", "not present").length, 0);
-  assert.equal(filterWorkItems(items, workFilter("invalid"), "").length, 0);
+  const topLevel = items.filter((item) => !item.entry);
+  assert.equal(topLevel.length, 3);
+  assert.deepEqual(filterWorkItems(topLevel, "projects", "").map((item) => item.title), ["Standalone project"]);
+  assert.deepEqual(filterWorkItems(topLevel, "collections", "").map((item) => item.title), ["Example", "Presentations"]);
+  assert.deepEqual(filterWorkItems(topLevel, "modules", "example-module").map((item) => item.title), ["Example"]);
+  assert.deepEqual(filterWorkItems(topLevel, "talks", "community day").map((item) => item.title), ["Presentations"]);
+  assert.deepEqual(filterWorkItems(topLevel, "all", "", "Extension").map((item) => item.title), ["Standalone project"]);
+  assert.deepEqual(filterWorkItems(topLevel, "modules", "", "Infrastructure as code").map((item) => item.title), ["Example"]);
+  assert.ok(workLabels(topLevel).includes("GitHub CLI"));
+  assert.deepEqual(items.find((item) => item.entry?.slug === "session")?.labels, ["Session", "Workshop"]);
+  assert.equal(filterWorkItems(topLevel, "all", "not present").length, 0);
+  assert.equal(filterWorkItems(topLevel, workFilter("invalid"), "").length, 0);
   assert.equal(workFilter(null), "all");
 });
 

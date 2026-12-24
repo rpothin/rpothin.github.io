@@ -1,8 +1,9 @@
-type IconName = "panel" | "search" | "folder" | "project" | "file" | "pin" | "overview" | "book" | "sun" | "moon" | "info" | "close" | "chevron" | "print" | "home" | "shield" | "layers" | "person" | "rss";
+type IconName = "panel" | "search" | "filter" | "folder" | "project" | "file" | "pin" | "overview" | "book" | "sun" | "moon" | "info" | "close" | "chevron" | "print" | "home" | "shield" | "layers" | "person" | "rss";
 
 const paths: Record<IconName, string> = {
   panel: "M3 3h18v18H3z M9 3v18",
   search: "M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15 M16 16l5 5",
+  filter: "M3 6h18 M6 12h12 M9 18h6",
   folder: "M3 6h6l2 3h10v11H3z",
   project: "M4 3h6v6H4z M14 3h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
   file: "M5 3h9l5 5v13H5z M14 3v5h5 M8 12h8 M8 16h8",

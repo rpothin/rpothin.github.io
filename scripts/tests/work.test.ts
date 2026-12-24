@@ -70,6 +70,9 @@ test("Work filters distinguish collections, projects, modules and sessions", () 
   assert.equal(filterWorkItems(topLevel, "all", "not present").length, 0);
   assert.equal(filterWorkItems(topLevel, workFilter("invalid"), "").length, 0);
   assert.equal(workFilter(null), "all");
+  for (const type of ["projects", "collections", "modules", "talks"] as const) {
+    assert.equal(workFilter(type), type);
+  }
 });
 
 test("Work detail links retain list filters and existing entry fragments", () => {
@@ -80,4 +83,5 @@ test("Work detail links retain list filters and existing entry fragments", () =>
   assert.equal(workDetailUrl(module, "?type=modules&q=example"), "/work/example?type=modules&q=example#example-module");
   assert.equal(workDetailUrl(items[0], "?q=example"), "/work/example?q=example");
   assert.equal(workListUrl("?type=modules&q=example"), "/work?type=modules&q=example");
+  assert.equal(workListUrl("?type=modules&label=Infrastructure+as+code"), "/work?type=modules&label=Infrastructure+as+code");
 });

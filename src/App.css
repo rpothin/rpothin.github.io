@@ -175,15 +175,14 @@
 .work-index-header { padding: 22px 24px 12px; }
 .work-index-header h1 { font-size: 19px; font-weight: 600; }
 .work-index-header p { color: var(--reader-muted); margin-top: 5px; line-height: 1.5; }
-.work-filter-tabs { display: flex; gap: 4px; padding: 8px 0; overflow-x: auto; }
-.work-filter-tabs a { padding: 8px 11px; border-radius: 6px; color: var(--reader-muted); text-decoration: none; white-space: nowrap; }
-.work-filter-tabs a:hover, .work-filter-tabs a[aria-current="page"] { color: var(--vscode-editor-foreground); background: var(--vscode-list-hoverBackground); }
-.work-filter-tabs a[aria-current="page"] { font-weight: 600; }
 .work-list-content { padding: 16px 18px 40px; }
 .work-toolbar { display: flex; align-items: center; }
-.work-filter-toggle { min-height: 36px; border: 1px solid var(--reader-border); border-radius: 6px; padding: 6px 12px; color: inherit; background: var(--vscode-sideBar-background); font-size: 13px; font-weight: 600; }
-.work-filter-toggle:hover { background: var(--vscode-list-hoverBackground); }
+.work-filter-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 6px; padding: 0; color: var(--reader-muted); background: transparent; }
+.work-filter-toggle .workspace-icon { width: 20px; height: 20px; }
+.work-filter-toggle:hover, .work-filter-toggle[aria-expanded="true"] { color: var(--vscode-editor-foreground); background: var(--vscode-list-hoverBackground); }
+.work-filter-indicator { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--reader-accent); }
 .work-filter-bar .session-search { flex: 0 1 320px; }
+.work-filter-bar { margin-top: 8px; }
 .work-result-count { color: var(--reader-muted); font-size: 12px; margin: 18px 10px 6px; }
 .work-list { list-style: none; margin: 0; padding: 0; }
 .work-row { border-bottom: 1px solid var(--reader-border); }
@@ -278,9 +277,10 @@
   .session-group-header button { padding: 11px 8px; font-size: 12px; }
   .project-surface { padding: 22px 14px 40px; }
   .work-index-header { padding: 18px 16px 10px; }
-  .work-filter-tabs { padding: 7px 0; }
   .work-list-content { padding: 12px 10px 32px; }
+  .work-filter-toggle { width: 44px; height: 44px; }
   .work-filter-bar .session-search { flex: 1 1 100%; }
+  .work-filter-bar .work-label-filter { flex: 2 1 190px; }
   .work-row-link { padding: 13px 8px; }
   .work-detail-layout { grid-template-columns: minmax(0, 1fr); }
   .work-detail-main { padding: 24px 18px 36px; }

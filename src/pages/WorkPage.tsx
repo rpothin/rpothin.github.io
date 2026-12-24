@@ -70,12 +70,6 @@ export function WorkPage({ onMeta }: { onMeta: (meta: { title: string; path: str
     return () => { cancelAnimationFrame(frame); cancelAnimationFrame(secondFrame); };
   }, [entry, loading, error]);
 
-  function filterUrl(value: WorkFilter) {
-    const next = new URLSearchParams(params);
-    if (value === "all") next.delete("type"); else next.set("type", value);
-    const encoded = next.toString();
-    return encoded ? `?${encoded}` : pathname;
-  }
   function updateQuery(value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set("q", value); else next.delete("q");
@@ -84,6 +78,11 @@ export function WorkPage({ onMeta }: { onMeta: (meta: { title: string; path: str
   function updateLabel(value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set("label", value); else next.delete("label");
+    setParams(next);
+  }
+  function updateType(value: string) {
+    const next = new URLSearchParams(params);
+    if (value === "all") next.delete("type"); else next.set("type", value);
     setParams(next);
   }
 
@@ -96,23 +95,26 @@ export function WorkPage({ onMeta }: { onMeta: (meta: { title: string; path: str
     const labels = workLabels(topLevel);
     const visible = filterWorkItems(topLevel, selected, query, label);
     const activeFilters = Number(!!query) + Number(selected !== "all") + Number(!!label);
+    const filterButtonLabel = `${filtersOpen ? "Hide filters" : "Show filters"}${activeFilters ? ` (${activeFilters} active)` : ""}`;
     return <div className="work-index">
       <header className="work-index-header"><h1>Work</h1><p>Open-source projects, modules, and presentations.</p></header>
       <div className="work-list-content">
         <div className="work-toolbar">
-          <button type="button" className="work-filter-toggle" aria-expanded={filtersOpen} aria-controls="work-filters" onClick={() => setFiltersOpen((open) => !open)}>
-            Filters{activeFilters > 0 && ` (${activeFilters} active)`}
+          <button type="button" className="work-filter-toggle" aria-label={filterButtonLabel} title={filterButtonLabel} aria-expanded={filtersOpen} aria-controls="work-filters" onClick={() => setFiltersOpen((open) => !open)}>
+            <Icon name="filter" />
+            {activeFilters > 0 && <span className="work-filter-indicator" aria-hidden="true" />}
           </button>
         </div>
         <div id="work-filters" hidden={!filtersOpen}>
-          <nav className="work-filter-tabs" aria-label="Filter work by type">
-            {filters.map((filter) => <Link key={filter.value} to={filterUrl(filter.value)} aria-current={selected === filter.value ? "page" : undefined}>{filter.label}</Link>)}
-          </nav>
           <form className="session-filters work-filter-bar" role="search" onSubmit={(event) => event.preventDefault()}>
             <label className="session-search"><span className="sr-only">Filter work</span><Icon name="search" />
               <input type="search" value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Filter work…" />
             </label>
-            <label className="filter-control"><span>Label</span><select value={label} onChange={(event) => updateLabel(event.target.value)}>
+            <label className="filter-control"><span>Type</span><select value={selected || params.get("type") || "all"} onChange={(event) => updateType(event.target.value)}>
+              {!selected && <option value={params.get("type") || ""}>Unknown type: {params.get("type")}</option>}
+              {filters.map((filter) => <option key={filter.value} value={filter.value}>{filter.value === "all" ? "All types" : filter.label}</option>)}
+            </select></label>
+            <label className="filter-control work-label-filter"><span>Label</span><select value={label} onChange={(event) => updateLabel(event.target.value)}>
               <option value="">All labels</option>
               {label && !labels.includes(label) && <option value={label}>Unknown label: {label}</option>}
               {labels.map((value) => <option key={value} value={value}>{value}</option>)}

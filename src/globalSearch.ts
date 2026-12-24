@@ -10,13 +10,17 @@ export interface GlobalSearchDocument {
   content: string;
 }
 
+function frenchElisionTerms(text: string): string[] {
+  return Array.from(text.matchAll(/(?:^|[^\p{L}\p{M}])(?:[cdjlmnst]|qu|jusqu|lorsqu|puisqu|quoiqu)['’]([\p{L}\p{M}]+)/giu), (match) => match[1]);
+}
+
 export function globalSearchDocuments(
   posts: PostMeta[],
   series: Series[],
   work: WorkCollection[],
   postContent: ReadonlyMap<string, string>,
 ): GlobalSearchDocument[] {
-  return [
+  const documents: GlobalSearchDocument[] = [
     ...posts.map((post): GlobalSearchDocument => ({
       id: `/posts/${post.slug}`, title: post.title, description: post.description,
       kind: "Article", content: `${post.tags.join(" ")} ${postContent.get(post.slug) || ""}`,
@@ -37,4 +41,8 @@ export function globalSearchDocuments(
       })),
     ]),
   ];
+  return documents.map((document) => ({
+    ...document,
+    content: [document.content, ...frenchElisionTerms(`${document.title} ${document.description} ${document.content}`)].join(" "),
+  }));
 }

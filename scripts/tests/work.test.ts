@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validateWork } from "../work";
 import type { PostMeta, Series } from "../../src/types";
-import { filterWorkItems, workDetailUrl, workFilter, workItems, workLabels, workListUrl } from "../../src/workItems";
+import { filterWorkItems, matchingWorkEntries, shouldFocusWorkCollection, workDetailUrl, workFilter, workItems, workLabels, workListUrl } from "../../src/workItems";
 
 const posts: PostMeta[] = [{ slug: "related-post", title: "Post", date: "2026-01-01", tags: [], description: "Post" }];
 const series: Series[] = [{ slug: "related-series", title: "Series", description: "Series", tag: "series-related", posts: [] }];
@@ -62,6 +62,8 @@ test("Work filters distinguish collections, projects, modules and sessions", () 
   assert.deepEqual(filterWorkItems(topLevel, "projects", "").map((item) => item.title), ["Standalone project"]);
   assert.deepEqual(filterWorkItems(topLevel, "collections", "").map((item) => item.title), ["Example", "Presentations"]);
   assert.deepEqual(filterWorkItems(topLevel, "modules", "example-module").map((item) => item.title), ["Example"]);
+  assert.deepEqual(matchingWorkEntries(topLevel[0], "example-module").map((item) => item.title), ["Example module"]);
+  assert.deepEqual(matchingWorkEntries(topLevel[0], "not present"), []);
   assert.deepEqual(filterWorkItems(topLevel, "talks", "community day").map((item) => item.title), ["Presentations"]);
   assert.deepEqual(filterWorkItems(topLevel, "all", "", "Extension").map((item) => item.title), ["Standalone project"]);
   assert.deepEqual(filterWorkItems(topLevel, "modules", "", "Infrastructure as code").map((item) => item.title), ["Example"]);
@@ -73,6 +75,15 @@ test("Work filters distinguish collections, projects, modules and sessions", () 
   for (const type of ["projects", "collections", "modules", "talks"] as const) {
     assert.equal(workFilter(type), type);
   }
+});
+
+test("returning from a child focuses its collection without affecting initial loads", () => {
+  const parsed = validateWork([collection], posts, series)[0];
+  const collectionLocation = { pathname: "/work/example", hash: "" };
+  assert.equal(shouldFocusWorkCollection({ pathname: "/work/example", hash: "#example-module" }, collectionLocation, parsed), true);
+  assert.equal(shouldFocusWorkCollection(collectionLocation, collectionLocation, parsed), false);
+  assert.equal(shouldFocusWorkCollection({ pathname: "/work/other", hash: "#example-module" }, collectionLocation, parsed), false);
+  assert.equal(shouldFocusWorkCollection({ pathname: "/work/example", hash: "#main-content" }, collectionLocation, parsed), false);
 });
 
 test("Work detail links retain list filters and existing entry fragments", () => {

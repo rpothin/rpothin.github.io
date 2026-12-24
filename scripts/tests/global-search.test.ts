@@ -13,7 +13,7 @@ test("global search distinguishes articles, series, collections and grouped entr
       { slug: "res-tenantsettings", title: "Tenant module", summary: "A module", kind: "module", links: [] },
     ] },
     { slug: "talks", title: "Talks", summary: "Events", description: "Sessions", labels: [], links: [], relatedPosts: [], relatedSeries: [], entries: [
-      { slug: "two", title: "Governance talk", summary: "A session", kind: "talk", links: [], event: "Community event" },
+      { slug: "two", title: "Réussir l'opérationnalisation et l’expérience", summary: "A session", kind: "talk", links: [], event: "Community governance event" },
     ] },
     { slug: "hub", title: "Community hub", summary: "A project", description: "Discovery", labels: ["Extension"], links: [], relatedPosts: [], relatedSeries: [], entries: [] },
   ];
@@ -31,5 +31,8 @@ test("global search distinguishes articles, series, collections and grouped entr
   assert.equal(index.search("tenant")[0].ref, "/work/modules#res-tenantsettings");
   assert.equal(index.search("res-tenantsettings")[0].ref, "/work/modules#res-tenantsettings");
   assert.equal(index.search("governance")[0].ref, "/work/talks#two");
+  assert.equal(index.search("opérationnalisation")[0].ref, "/work/talks#two");
+  assert.equal(index.search("l'opérationnalisation")[0].ref, "/work/talks#two");
+  assert.equal(index.search("expérience")[0].ref, "/work/talks#two");
   assert.equal(index.search("extension")[0].ref, "/work/hub");
 });

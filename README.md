@@ -109,6 +109,10 @@ filter panel offers category, label, and text filters stored in the URL;
 selecting a row opens a detail view, and its Work breadcrumb returns to the
 filtered list. Individual entries retain their fragment URLs. Collection labels
 and verified session-specific labels are curated in `content/work.json`.
+Approximate session years come from the presentation archive; event-date ranges
+are identified as such. The archive's [2020 Hack4Good submission](https://github.com/rpothin/Presentations/tree/main/20200502_VirtualHack4GoodMBAS)
+is a team solution presented to judges rather than an audience session, so it
+is not listed among talks and workshops.
 
 Search at `/search/` indexes published articles (including their text),
 article series, work collections, individual modules, and talk sessions.

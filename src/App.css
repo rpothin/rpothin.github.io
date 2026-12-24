@@ -193,6 +193,7 @@
 .work-row-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; line-height: 1.45; }
 .work-row-heading strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .work-row-meta { color: var(--reader-muted); font-size: 12px; line-height: 1.5; }
+.work-row-match { color: var(--reader-muted); font-size: 12px; line-height: 1.5; }
 .work-row-summary::before { content: " · "; white-space: pre; }
 .work-label { display: inline-flex; align-items: center; width: fit-content; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.4; background: #30343b; color: #e6e8eb; }
 .work-label-projects { background: #153824; color: #91e9a1; }

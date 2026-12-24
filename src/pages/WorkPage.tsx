@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { Icon } from "../components/Icon";
 import { useCatalog } from "../hooks/useCatalog";
-import { filterWorkItems, workDetailUrl, workFilter, workItems, workLabels, workListUrl } from "../workItems";
+import { filterWorkItems, matchingWorkEntries, shouldFocusWorkCollection, workDetailUrl, workFilter, workItems, workLabels, workListUrl } from "../workItems";
 import type { WorkFilter, WorkItem } from "../workItems";
 import type { WorkLink } from "../workTypes";
 
@@ -25,12 +25,14 @@ function Labels({ item }: { item: WorkItem }) {
     <span key={label} className={`work-label ${index === 0 ? `work-label-${item.category}` : "work-label-topic"}`}>{label}</span>)}</span>;
 }
 
-function WorkRow({ item, search }: { item: WorkItem; search: string }) {
+function WorkRow({ item, search, query = "" }: { item: WorkItem; search: string; query?: string }) {
+  const matches = matchingWorkEntries(item, query);
   return <li className="work-row"><Link to={workDetailUrl(item, search)} className="work-row-link">
     <Icon name={item.category === "talks" ? "person" : item.category === "collections" ? "folder" : "layers"} />
     <span className="work-row-content">
       <span className="work-row-heading"><strong>{item.title}</strong><Labels item={item} /></span>
       <span className="work-row-meta"><span className="work-row-context">{item.context}</span><span className="work-row-summary">{item.summary}</span></span>
+      {matches.length > 0 && <span className="work-row-match">Matched in: {matches.slice(0, 2).map((entry) => entry.title).join(", ")}{matches.length > 2 && ` and ${matches.length - 2} more`}</span>}
     </span>
   </Link></li>;
 }
@@ -38,6 +40,7 @@ function WorkRow({ item, search }: { item: WorkItem; search: string }) {
 export function WorkPage({ onMeta }: { onMeta: (meta: { title: string; path: string; readingTime: number; canvas?: "error" }) => void }) {
   const { slug } = useParams();
   const { pathname, hash, search } = useLocation();
+  const previousLocation = useRef({ pathname, hash });
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { work, posts, series, loading, error } = useCatalog();
@@ -58,17 +61,22 @@ export function WorkPage({ onMeta }: { onMeta: (meta: { title: string; path: str
   }, [loading, error, slug, collection, pathname, onMeta]);
 
   useEffect(() => {
-    if (!entry || loading || error) return;
+    if (loading || error) return;
+    const previous = previousLocation.current;
+    previousLocation.current = { pathname, hash };
+    const focusCollection = shouldFocusWorkCollection(previous, { pathname, hash }, collection);
+    if (!entry && !focusCollection) return;
     let secondFrame = 0;
     const frame = requestAnimationFrame(() => {
       secondFrame = requestAnimationFrame(() => {
-        const target = document.getElementById(entry.slug);
+        const target = entry ? document.getElementById(entry.slug) : document.querySelector<HTMLElement>(".work-detail-header h1");
         target?.focus({ preventScroll: true });
-        target?.scrollIntoView({ block: "start" });
+        if (entry) target?.scrollIntoView({ block: "start" });
+        else document.getElementById("main-content")?.scrollTo(0, 0);
       });
     });
     return () => { cancelAnimationFrame(frame); cancelAnimationFrame(secondFrame); };
-  }, [entry, loading, error]);
+  }, [pathname, hash, collection, entry, loading, error]);
 
   function updateQuery(value: string) {
     const next = new URLSearchParams(params);
@@ -124,7 +132,7 @@ export function WorkPage({ onMeta }: { onMeta: (meta: { title: string; path: str
         </div>
         {!selected || (label && !labels.includes(label)) ? <p className="surface-message" role="alert">Unknown work filter. Open filters and clear them to see all work.</p>
           : <><p className="work-result-count" role="status">{visible.length} {visible.length === 1 ? "item" : "items"}</p>
-            {visible.length ? <ul className="work-list">{visible.map((item) => <WorkRow key={workDetailUrl(item)} item={item} search={search} />)}</ul>
+            {visible.length ? <ul className="work-list">{visible.map((item) => <WorkRow key={workDetailUrl(item)} item={item} search={search} query={query} />)}</ul>
               : <div className="empty-state"><h2>No work found</h2><p>Try another keyword or clear the filters.</p></div>}</>}
       </div>
     </div>;
@@ -141,7 +149,7 @@ export function WorkPage({ onMeta }: { onMeta: (meta: { title: string; path: str
     <div className="work-detail-layout">
       <article className="work-detail-main">
         <header className="work-detail-header">
-          <h1 id={entry?.slug} tabIndex={entry ? -1 : undefined}>{current.title}</h1>
+          <h1 id={entry?.slug} tabIndex={-1}>{current.title}</h1>
           <Labels item={current} />
         </header>
         <section className="work-detail-section" aria-labelledby="work-about">
@@ -166,7 +174,7 @@ export function WorkPage({ onMeta }: { onMeta: (meta: { title: string; path: str
         {entry?.dateLabel && <section><h2>Date</h2><p>{entry.dateLabel}</p></section>}
         {entry?.language && <section><h2>Language</h2><p>{entry.language}</p></section>}
         {entry?.attribution && <section><h2>Attribution</h2><p>{entry.attribution}</p></section>}
-        {(collection.relatedPosts.length > 0 || collection.relatedSeries.length > 0) && <section>
+        {!entry && (collection.relatedPosts.length > 0 || collection.relatedSeries.length > 0) && <section>
           <h2>Related reading</h2><ul>
             {collection.relatedSeries.map((seriesSlug) => { const item = series.find((value) => value.slug === seriesSlug); return item && <li key={seriesSlug}><Link to={`/series/${item.slug}`}>{item.title} (article series)</Link></li>; })}
             {collection.relatedPosts.map((postSlug) => { const post = posts.find((value) => value.slug === postSlug); return post && <li key={postSlug}><Link to={`/posts/${post.slug}`}>{post.title}</Link></li>; })}

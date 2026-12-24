@@ -12,6 +12,26 @@ export interface WorkItem {
   context: string;
 }
 
+function entrySearchText(entry: WorkEntry): string {
+  return [entry.title, entry.summary, entry.slug, entry.event, entry.dateLabel, entry.language, entry.attribution, entry.notes, ...(entry.labels || [])]
+    .filter(Boolean).join(" ").toLocaleLowerCase();
+}
+
+export function matchingWorkEntries(item: WorkItem, query: string): WorkEntry[] {
+  const needle = query.trim().toLocaleLowerCase();
+  if (!needle || item.entry) return [];
+  return item.collection.entries.filter((entry) => entrySearchText(entry).includes(needle));
+}
+
+export function shouldFocusWorkCollection(
+  previous: { pathname: string; hash: string },
+  current: { pathname: string; hash: string },
+  collection: WorkCollection | undefined,
+): boolean {
+  return Boolean(collection && previous.pathname === current.pathname && !current.hash
+    && collection.entries.some((entry) => `#${entry.slug}` === previous.hash));
+}
+
 export function workItems(collections: WorkCollection[]): WorkItem[] {
   return [
     ...collections.map((collection): WorkItem => ({
@@ -47,9 +67,7 @@ export function filterWorkItems(items: WorkItem[], filter: WorkFilter | null, qu
       || (!item.entry && filter === "modules" && entryKind === "module")
       || (!item.entry && filter === "talks" && entryKind === "talk");
     if (!matchesType || (label && !item.labels.includes(label))) return false;
-    const children = item.entry ? [] : item.collection.entries.flatMap((entry) => [
-      entry.title, entry.summary, entry.slug, entry.event, entry.language, entry.attribution, entry.notes, ...(entry.labels || []),
-    ]);
+    const children = item.entry ? [] : item.collection.entries.map(entrySearchText);
     const text = [
       item.title, item.summary, ...item.labels, item.context, item.collection.title, ...children,
       item.entry?.slug, item.entry?.language, item.entry?.attribution, item.entry?.notes,

@@ -49,7 +49,8 @@ exposes its expanded state and active-filter count, type, label and text
 filters, result counts, and empty and error states. Filters are reflected in the URL and retained by the Work breadcrumb
 from detail pages. Selecting a module or session focuses its
 heading, including on direct fragment loads. The skip link retains the entry
-fragment while moving focus to the main reading region.
+fragment while moving focus to the main reading region. Returning from an entry
+to its collection focuses the collection heading and resets the reading position.
 
 `src/pages/HomePage.tsx` labels search, topic, and sort controls. Search uses
 the existing full-text Lunr index. Result counts and loading state use a polite

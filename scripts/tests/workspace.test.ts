@@ -24,7 +24,7 @@ test("only Library, articles, and explicit not-found documents use closable canv
   assert.equal(canvasKindForRoute("/library"), "library");
   assert.equal(canvasKindForRoute("/library/"), "library");
   assert.equal(canvasKindForRoute("/posts/a-post"), "article");
-  for (const route of ["/", "/about", "/resume", "/privacy", "/tips", "/series", "/home"]) {
+  for (const route of ["/", "/about", "/resume", "/privacy", "/tips", "/series", "/home", "/search", "/work", "/work/modules"]) {
     assert.equal(canvasKindForRoute(route), undefined);
   }
   assert.equal(shouldRegisterCanvas("library"), true);

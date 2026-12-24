@@ -9,6 +9,8 @@ import { AboutPage } from "./pages/AboutPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { TipsPage } from "./pages/TipsPage";
 import { ResumePage } from "./pages/ResumePage";
+import { WorkPage } from "./pages/WorkPage";
+import { SearchPage } from "./pages/SearchPage";
 import { useCatalog } from "./hooks/useCatalog";
 import { CatalogProvider } from "./components/CatalogProvider";
 import { useTheme } from "./hooks/useTheme";
@@ -39,7 +41,7 @@ function NotFoundPage({ title, path, onMeta }: {
 
 function AppLayout() {
   const { theme, toggleTheme } = useTheme();
-  const { posts, series } = useCatalog();
+  const { posts, series, work, loading: catalogLoading, error: catalogError } = useCatalog();
   const location = useLocation();
   const navigate = useNavigate();
   const route = location.pathname.replace(/\/+$/, "") || "/";
@@ -64,9 +66,11 @@ function AppLayout() {
   }, []);
 
   useEffect(() => {
-    const knownRoute = route === "/" || ["/home", "/library", "/about", "/privacy", "/tips", "/resume", "/series"].includes(route)
+    if (catalogLoading || catalogError) return;
+    const knownRoute = route === "/" || ["/home", "/library", "/about", "/privacy", "/tips", "/resume", "/series", "/work", "/search"].includes(route)
       || (route.startsWith("/posts/") && posts.some((post) => route === `/posts/${post.slug}`))
       || (route.startsWith("/series/") && series.some((item) => route === `/series/${item.slug}`))
+      || (route.startsWith("/work/") && work.some((item) => route === `/work/${item.slug}`))
       || route.startsWith("/archive/");
     if (!knownRoute) {
       const title = route.startsWith("/posts/") ? "Article not found"
@@ -98,14 +102,14 @@ function AppLayout() {
       })
       .catch((error: unknown) => { if (!controller.signal.aborted) console.error(error); });
     return () => controller.abort();
-  }, [location.pathname, posts, route, series]);
+  }, [catalogError, catalogLoading, location.pathname, posts, route, series, work]);
 
   useEffect(() => {
     if (routeFocusRef.current === route) return;
     routeFocusRef.current = route;
     const focusRoute = () => {
       if (routeFocusRef.current !== route) return;
-      const searchInput = searchRequested.current ? document.getElementById("post-search") : null;
+      const searchInput = searchRequested.current ? document.getElementById("global-search") : null;
       (searchInput || mainRef.current)?.focus();
       searchRequested.current = false;
       mainRef.current?.scrollTo(0, 0);
@@ -118,6 +122,18 @@ function AppLayout() {
       });
     } else focusRoute();
   }, [location.pathname, menuOpen, route]);
+
+  useEffect(() => {
+    if (!route.startsWith("/work/") || !location.hash || location.hash === "#main-content") return;
+    const skip = document.querySelector<HTMLAnchorElement>('a[href="#main-content"]');
+    function skipToMain(event: MouseEvent) {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      mainRef.current?.focus();
+    }
+    skip?.addEventListener("click", skipToMain);
+    return () => skip?.removeEventListener("click", skipToMain);
+  }, [location.hash, route]);
 
   const handleMeta = useCallback((meta: { title: string; path: string; readingTime: number; search?: string; canvas?: CanvasKind }) => {
     const canvas = meta.canvas ?? canvasKindForRoute(meta.path);
@@ -186,10 +202,10 @@ function AppLayout() {
 
   function openSearch() {
     setMenuOpen(false);
-    if (route === "/library") document.getElementById("post-search")?.focus();
+    if (route === "/search") document.getElementById("global-search")?.focus();
     else {
       searchRequested.current = true;
-      navigate("/library");
+      navigate("/search");
     }
   }
 
@@ -223,11 +239,13 @@ function AppLayout() {
         <div className="mobile-drawer-header"><strong id="drawer-title">Navigation</strong><button ref={drawerCloseRef} className="icon-button" type="button" aria-label="Close navigation" onClick={() => closeMenu()}><Icon name="close" /></button></div>
         <div className="sidebar-utilities">
           <button ref={hideSidebarRef} className="icon-button" type="button" aria-label="Hide sidebar" onClick={() => { setSidebarVisible(false); requestAnimationFrame(() => showSidebarRef.current?.focus()); }}><Icon name="panel" /></button>
-          <button className="icon-button" type="button" aria-label="Search posts" onClick={openSearch}><Icon name="search" /></button>
+          <button className="icon-button" type="button" aria-label="Search the whole site" onClick={openSearch}><Icon name="search" /></button>
         </div>
         <div className="sidebar-scroll">
           <nav className="primary-navigation" aria-label="Main navigation" onClick={handleNavigationClick}>
             <NavLink to="/" end><Icon name="home" /> Home</NavLink>
+            <NavLink to="/search"><Icon name="search" /> Search</NavLink>
+            <NavLink to="/work"><Icon name="project" /> Work</NavLink>
             <NavLink to="/tips"><Icon name="info" /> Reading guide</NavLink>
             <NavLink to="/about"><Icon name="person" /> About</NavLink>
             <NavLink to="/privacy"><Icon name="shield" /> Privacy</NavLink>
@@ -277,6 +295,9 @@ function AppLayout() {
             <Route path="/" element={<StartPage />} />
             <Route path="/home" element={<Navigate to="/" replace />} />
             <Route path="/library" element={<HomePage onMeta={handleMeta} pinned={pinned} onTogglePin={togglePin} />} />
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/work" element={<WorkPage onMeta={handleMeta} />} />
+            <Route path="/work/:slug" element={<WorkPage onMeta={handleMeta} />} />
             <Route path="/series" element={<SeriesPage onMeta={handleMeta} />} />
             <Route path="/series/:slug" element={<SeriesPage onMeta={handleMeta} />} />
             <Route path="/posts/:slug" element={<PostPage onMeta={handleMeta} scrollContainerRef={mainRef} pinned={pinned} onTogglePin={togglePin} />} />

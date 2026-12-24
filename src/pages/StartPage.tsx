@@ -10,6 +10,7 @@ export function StartPage() {
     <div className="start-actions">
       <Link to="/library"><Icon name="search" /><strong>Browse all posts</strong><span>Search the Library or pick a topic.</span></Link>
       <Link to="/series"><Icon name="project" /><strong>Follow a series</strong><span>Start with a Project Overview.</span></Link>
+      <Link to="/work"><Icon name="layers" /><strong>Explore work</strong><span>Open source, tools, and presentations.</span></Link>
       <Link to="/about"><Icon name="person" /><strong>Meet the author</strong><span>Learn about Raphael and this blog.</span></Link>
     </div>
     {error ? <p role="alert">{error}</p> : loading ? <p role="status">Loading posts…</p> : <>

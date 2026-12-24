@@ -9,6 +9,8 @@ import lunr from "lunr";
 import { getSiteUrl } from "./site-url";
 import { readSeries } from "./series";
 import { buildRss, readRssPreference } from "./rss";
+import { readWork } from "./work";
+import { globalSearchDocuments } from "../src/globalSearch";
 
 const CONTENT_DIR = path.resolve("content");
 const PUBLIC_DIR = path.resolve("public");
@@ -332,7 +334,19 @@ async function main() {
 
   // Write output files
   const seriesCatalog = readSeries(postsMeta);
-  const catalogScript = `window.__BLOG_CATALOG__=${JSON.stringify({ posts: postsMeta, series: seriesCatalog })
+  const workCatalog = readWork(postsMeta, seriesCatalog);
+  const globalDocs = globalSearchDocuments(postsMeta, seriesCatalog, workCatalog, postPlainTextBySlug);
+  const globalIndex = lunr(function () {
+    this.ref("id");
+    this.field("title", { boost: 10 });
+    this.field("description", { boost: 7 });
+    this.field("content");
+    for (const doc of globalDocs) this.add(doc);
+  });
+  fs.writeFileSync(path.join(PUBLIC_DIR, "global-search-index.json"), JSON.stringify(globalIndex), "utf-8");
+  fs.writeFileSync(path.join(PUBLIC_DIR, "global-search-documents.json"), JSON.stringify(globalDocs.map(({ id, title, description, kind }) => ({ id, title, description, kind }))), "utf-8");
+  fs.writeFileSync(path.join(PUBLIC_DIR, "work.json"), JSON.stringify(workCatalog, null, 2), "utf-8");
+  const catalogScript = `window.__BLOG_CATALOG__=${JSON.stringify({ posts: postsMeta, series: seriesCatalog, work: workCatalog })
     .replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029")};\n`;
   fs.writeFileSync(path.join(PUBLIC_DIR, "catalog-data.js"), catalogScript, "utf-8");
   fs.writeFileSync(

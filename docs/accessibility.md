@@ -37,6 +37,21 @@ focus rings via `:focus-visible`. Links and buttons use native keyboard behavior
 
 ## Search and series
 
+The separate site-wide Search page has a labeled search field, result-kind
+labels, status and error messages, and ordinary links to articles, series,
+Work collections, modules, and talks. Module and talk links target individual
+entries within their collection. Work pages and entry content are also present
+in the generated static HTML. The sidebar provides Search and Work links on
+desktop and in the mobile drawer.
+
+Work provides an initially collapsed filter panel with a named icon button that
+exposes its expanded state and active-filter count, type, label and text
+filters, result counts, and empty and error states. Filters are reflected in the URL and retained by the Work breadcrumb
+from detail pages. Selecting a module or session focuses its
+heading, including on direct fragment loads. The skip link retains the entry
+fragment while moving focus to the main reading region. Returning from an entry
+to its collection focuses the collection heading and resets the reading position.
+
 `src/pages/HomePage.tsx` labels search, topic, and sort controls. Search uses
 the existing full-text Lunr index. Result counts and loading state use a polite
 status region. Invalid queries, content loading errors, and unavailable search
